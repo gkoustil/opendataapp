@@ -1,0 +1,117 @@
+{
+  "info": {
+    "_postman_id": "e3cf5752-0238-4b88-9af3-d86f64130db4",
+    "name": "opendataapp local API",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "1) health",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{local_base_url}}/health",
+          "host": [
+            "{{local_base_url}}"
+          ],
+          "path": [
+            "health"
+          ]
+        }
+      }
+    },
+    {
+      "name": "2) validate-file",
+      "request": {
+        "method": "POST",
+        "header": [],
+        "body": {
+          "mode": "formdata",
+          "formdata": [
+            {
+              "key": "file",
+              "type": "file",
+              "src": []
+            }
+          ]
+        },
+        "url": {
+          "raw": "{{local_base_url}}/validate-file",
+          "host": [
+            "{{local_base_url}}"
+          ],
+          "path": [
+            "validate-file"
+          ]
+        }
+      }
+    },
+    {
+      "name": "3) publish-file",
+      "request": {
+        "method": "POST",
+        "header": [],
+        "body": {
+          "mode": "formdata",
+          "formdata": [
+            {
+              "key": "file",
+              "type": "file",
+              "src": []
+            },
+            {
+              "key": "dataset_slug",
+              "value": "{{dataset_slug}}",
+              "type": "text"
+            },
+            {
+              "key": "dataset_title",
+              "value": "{{dataset_title}}",
+              "type": "text"
+            },
+            {
+              "key": "owner_org",
+              "value": "{{owner_org}}",
+              "type": "text"
+            },
+            {
+              "key": "dataset_notes",
+              "value": "{{dataset_notes}}",
+              "type": "text"
+            },
+            {
+              "key": "license_id",
+              "value": "{{license_id}}",
+              "type": "text"
+            },
+            {
+              "key": "resource_name",
+              "value": "{{resource_name}}",
+              "type": "text"
+            },
+            {
+              "key": "resource_format",
+              "value": "CSV",
+              "type": "text"
+            },
+            {
+              "key": "private",
+              "value": "false",
+              "type": "text"
+            }
+          ]
+        },
+        "url": {
+          "raw": "{{local_base_url}}/publish-file",
+          "host": [
+            "{{local_base_url}}"
+          ],
+          "path": [
+            "publish-file"
+          ]
+        }
+      }
+    }
+  ]
+}

@@ -1,0 +1,328 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>opendataapp</title>
+  <style>
+    :root {
+      --bg: #f5f8ff;
+      --panel: #ffffff;
+      --text: #1d2433;
+      --muted: #5a6477;
+      --line: #d9dfeb;
+      --accent: #0b66ff;
+      --accent-2: #0349bf;
+      --danger: #b0103a;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: Segoe UI, Arial, sans-serif;
+      color: var(--text);
+      background: linear-gradient(160deg, #f7f9ff 0%, #eef4ff 100%);
+    }
+    .wrap {
+      max-width: 980px;
+      margin: 28px auto;
+      padding: 0 16px;
+    }
+    .card {
+      background: var(--panel);
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      padding: 18px;
+      margin-bottom: 14px;
+      box-shadow: 0 8px 24px rgba(16, 35, 71, 0.06);
+    }
+    h1 {
+      margin: 0 0 6px;
+      font-size: 24px;
+    }
+    p {
+      margin: 0;
+      color: var(--muted);
+    }
+    .grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+    label {
+      display: block;
+      font-size: 13px;
+      margin: 8px 0 6px;
+      color: #2a3450;
+    }
+    input[type="text"], textarea, input[type="file"] {
+      width: 100%;
+      padding: 10px;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: #fff;
+      color: var(--text);
+    }
+    textarea { min-height: 88px; resize: vertical; }
+    .row {
+      display: flex;
+      gap: 10px;
+      margin-top: 12px;
+      align-items: center;
+      flex-wrap: wrap;
+    }
+    button {
+      border: 0;
+      padding: 10px 14px;
+      border-radius: 8px;
+      font-weight: 600;
+      cursor: pointer;
+      color: #fff;
+      background: var(--accent);
+    }
+    button:hover { background: var(--accent-2); }
+    .secondary { background: #4a5670; }
+    .secondary:hover { background: #3e495f; }
+    pre {
+      margin: 10px 0 0;
+      padding: 12px;
+      border-radius: 8px;
+      background: #0d1629;
+      color: #d7e5ff;
+      border: 1px solid #2a3a5e;
+      max-height: 340px;
+      overflow: auto;
+      font-size: 12px;
+    }
+    .error { color: var(--danger); font-weight: 600; }
+    .muted { color: var(--muted); font-size: 13px; }
+    @media (max-width: 800px) {
+      .grid { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="card">
+      <h1>opendataapp</h1>
+      <p>Upload a CSV, validate/clean it, then publish it to CKAN.</p>
+    </div>
+
+    <div class="card">
+      <div class="grid">
+        <div>
+          <label for="file">Data file (CSV or Excel)</label>
+          <input id="file" type="file" accept=".csv,.xlsx,.xls,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel" />
+        </div>
+        <div>
+          <label for="resource_name">Resource name</label>
+          <input id="resource_name" type="text" value="uploaded-csv" />
+        </div>
+        <div>
+          <label for="dataset_slug">Dataset slug (unique)</label>
+          <input id="dataset_slug" type="text" value="test-dataset-001" />
+        </div>
+        <div>
+          <label for="dataset_title">Dataset title</label>
+          <input id="dataset_title" type="text" value="Test Dataset" />
+        </div>
+        <div>
+          <label for="title_el">Title (Greek)</label>
+          <input id="title_el" type="text" value="" />
+        </div>
+        <div>
+          <label for="title_en">Title (English)</label>
+          <input id="title_en" type="text" value="" />
+        </div>
+        <div>
+          <label for="owner_org">Owner org (id or slug)</label>
+          <input id="owner_org" type="text" placeholder="org-id-or-slug" />
+        </div>
+        <div>
+          <label for="license_id">License ID</label>
+          <input id="license_id" type="text" value="cc-by" />
+        </div>
+      </div>
+
+      <label for="dataset_notes">Dataset notes</label>
+      <textarea id="dataset_notes">Uploaded from opendataapp</textarea>
+      <label for="notes_el">Notes (Greek)</label>
+      <textarea id="notes_el"></textarea>
+      <label for="notes_en">Notes (English)</label>
+      <textarea id="notes_en"></textarea>
+
+      <div class="grid">
+        <div>
+          <label for="tag_string">Tags (comma separated)</label>
+          <input id="tag_string" type="text" value="" />
+        </div>
+        <div>
+          <label for="theme_csv">Theme URIs (comma separated)</label>
+          <input id="theme_csv" type="text" value="" />
+        </div>
+        <div>
+          <label for="access_rights">Access rights URI</label>
+          <input id="access_rights" type="text" value="" />
+        </div>
+        <div>
+          <label for="frequency">Frequency URI</label>
+          <input id="frequency" type="text" value="" />
+        </div>
+        <div>
+          <label for="dcat_type_csv">Dataset type URIs (comma separated)</label>
+          <input id="dcat_type_csv" type="text" value="" />
+        </div>
+        <div>
+          <label for="language_options_csv">Language URIs (comma separated)</label>
+          <input id="language_options_csv" type="text" value="" />
+        </div>
+        <div>
+          <label for="hvd_category_csv">HVD category URIs (comma separated)</label>
+          <input id="hvd_category_csv" type="text" value="" />
+        </div>
+        <div>
+          <label for="applicable_legislation_csv">Applicable legislation (comma separated)</label>
+          <input id="applicable_legislation_csv" type="text" value="" />
+        </div>
+      </div>
+
+      <div class="grid">
+        <div>
+          <label for="contact_name">Contact name</label>
+          <input id="contact_name" type="text" value="" />
+        </div>
+        <div>
+          <label for="contact_email">Contact email</label>
+          <input id="contact_email" type="text" value="" />
+        </div>
+        <div>
+          <label for="contact_uri">Contact URI</label>
+          <input id="contact_uri" type="text" value="" />
+        </div>
+        <div>
+          <label for="contact_url">Contact URL</label>
+          <input id="contact_url" type="text" value="" />
+        </div>
+      </div>
+
+      <div class="grid">
+        <div>
+          <label for="publisher_name">Publisher name</label>
+          <input id="publisher_name" type="text" value="" />
+        </div>
+        <div>
+          <label for="publisher_email">Publisher email</label>
+          <input id="publisher_email" type="text" value="" />
+        </div>
+        <div>
+          <label for="publisher_uri">Publisher URI</label>
+          <input id="publisher_uri" type="text" value="" />
+        </div>
+        <div>
+          <label for="publisher_url">Publisher URL</label>
+          <input id="publisher_url" type="text" value="" />
+        </div>
+        <div>
+          <label for="publisher_identifier">Publisher identifier</label>
+          <input id="publisher_identifier" type="text" value="" />
+        </div>
+        <div>
+          <label for="publisher_type">Publisher type URI</label>
+          <input id="publisher_type" type="text" value="" />
+        </div>
+      </div>
+
+      <div class="row">
+        <button id="validate_btn">Validate File</button>
+        <button id="publish_btn" class="secondary">Publish to CKAN</button>
+        <span id="status" class="muted"></span>
+      </div>
+    </div>
+
+    <div class="card">
+      <strong>Response</strong>
+      <pre id="output">No request yet.</pre>
+    </div>
+  </div>
+
+  <script>
+    const output = document.getElementById("output");
+    const statusEl = document.getElementById("status");
+
+    function setStatus(text, isError) {
+      statusEl.textContent = text || "";
+      statusEl.className = isError ? "error" : "muted";
+    }
+
+    function getFile() {
+      const fileInput = document.getElementById("file");
+      if (!fileInput.files || fileInput.files.length === 0) {
+        throw new Error("Select a CSV or Excel file first.");
+      }
+      return fileInput.files[0];
+    }
+
+    async function doValidate() {
+      try {
+        setStatus("Validating...", false);
+        const file = getFile();
+        const form = new FormData();
+        form.append("file", file);
+        const res = await fetch("/validate-file", { method: "POST", body: form });
+        const json = await res.json();
+        output.textContent = JSON.stringify(json, null, 2);
+        setStatus(res.ok ? "Validation completed." : "Validation failed.", !res.ok);
+      } catch (err) {
+        setStatus(err.message, true);
+      }
+    }
+
+    async function doPublish() {
+      try {
+        setStatus("Publishing...", false);
+        const file = getFile();
+        const form = new FormData();
+        form.append("file", file);
+        form.append("dataset_slug", document.getElementById("dataset_slug").value);
+        form.append("dataset_title", document.getElementById("dataset_title").value);
+        form.append("owner_org", document.getElementById("owner_org").value);
+        form.append("dataset_notes", document.getElementById("dataset_notes").value);
+        form.append("license_id", document.getElementById("license_id").value);
+        form.append("resource_name", document.getElementById("resource_name").value);
+        form.append("resource_format", "CSV");
+        form.append("private", "false");
+        form.append("title_el", document.getElementById("title_el").value);
+        form.append("title_en", document.getElementById("title_en").value);
+        form.append("notes_el", document.getElementById("notes_el").value);
+        form.append("notes_en", document.getElementById("notes_en").value);
+        form.append("tag_string", document.getElementById("tag_string").value);
+        form.append("theme_csv", document.getElementById("theme_csv").value);
+        form.append("access_rights", document.getElementById("access_rights").value);
+        form.append("frequency", document.getElementById("frequency").value);
+        form.append("dcat_type_csv", document.getElementById("dcat_type_csv").value);
+        form.append("language_options_csv", document.getElementById("language_options_csv").value);
+        form.append("hvd_category_csv", document.getElementById("hvd_category_csv").value);
+        form.append("applicable_legislation_csv", document.getElementById("applicable_legislation_csv").value);
+        form.append("contact_name", document.getElementById("contact_name").value);
+        form.append("contact_email", document.getElementById("contact_email").value);
+        form.append("contact_uri", document.getElementById("contact_uri").value);
+        form.append("contact_url", document.getElementById("contact_url").value);
+        form.append("publisher_name", document.getElementById("publisher_name").value);
+        form.append("publisher_email", document.getElementById("publisher_email").value);
+        form.append("publisher_uri", document.getElementById("publisher_uri").value);
+        form.append("publisher_url", document.getElementById("publisher_url").value);
+        form.append("publisher_identifier", document.getElementById("publisher_identifier").value);
+        form.append("publisher_type", document.getElementById("publisher_type").value);
+        const res = await fetch("/publish-file", { method: "POST", body: form });
+        const json = await res.json();
+        output.textContent = JSON.stringify(json, null, 2);
+        setStatus(res.ok ? "Publish completed." : "Publish failed.", !res.ok);
+      } catch (err) {
+        setStatus(err.message, true);
+      }
+    }
+
+    document.getElementById("validate_btn").addEventListener("click", doValidate);
+    document.getElementById("publish_btn").addEventListener("click", doPublish);
+  </script>
+</body>
+</html>
