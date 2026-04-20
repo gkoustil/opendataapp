@@ -18,6 +18,7 @@ Copy-Item .env.example .env
 Edit `.env` and set:
 - `CKAN_BASE_URL` (staging or production)
 - `CKAN_API_TOKEN`
+- `CKAN_AUTH_MODE` (`authorization_raw`, `authorization_bearer`, or `x_ckan_api_key`)
 
 ## 2) Run API
 
@@ -43,32 +44,36 @@ Open browser UI:
 
 Returns cleaning report + preview rows.
 
-### `POST /publish-file`
+### `POST /create-package-upload`
 `multipart/form-data`
 - `file` (CSV or Excel)
 - `dataset_slug` (required, unique CKAN name)
-- `dataset_title` (required)
 - `owner_org` (required, org ID/slug where dataset is created)
-- `dataset_notes` (optional)
+- `title_el` (required)
+- `notes_el` (required)
+- `resource_name` (required)
+- `title_en` (optional)
+- `notes_en` (optional)
 - `license_id` (optional, default `cc-by`)
-- `resource_name` (optional)
-- `resource_format` (optional, default `CSV`)
 - `private` (optional, default `false`)
-- Optional metadata profile fields:
-  - `title_el`, `title_en`, `notes_el`, `notes_en`
-  - `tag_string`
-  - `theme_csv`, `access_rights`, `frequency`
-  - `dcat_type_csv`, `language_options_csv`, `hvd_category_csv`, `applicable_legislation_csv`
-  - `contact_name`, `contact_email`, `contact_uri`, `contact_url`
-  - `publisher_name`, `publisher_email`, `publisher_uri`, `publisher_url`, `publisher_identifier`, `publisher_type`
 
 Creates dataset with `package_create`, then uploads a cleaned CSV with `resource_create`.
+
+### `POST /update-existing-resource`
+`multipart/form-data`
+- `file` (CSV or Excel)
+- `resource_id` (required)
+- `resource_name` (optional)
+- `resource_format` (optional, default `CSV`)
+
+Updates an existing CKAN resource file via `resource_update` after cleaning.
 
 ## 4) Postman quick test
 
 1. Run `POST /validate-file` with a sample CSV.
-2. Run `POST /publish-file` with same file and metadata.
-3. Confirm response has `dataset.id` and `resource.id`.
+2. Run `POST /create-package-upload` for new dataset flow.
+3. Run `POST /update-existing-resource` for update flow.
+4. Confirm response contains created/updated ids.
 
 Ready Postman files (local API):
 - `postman/opendataapp_local_collection.postman_collection.json`

@@ -48,7 +48,7 @@
       }
     },
     {
-      "name": "3) publish-file",
+      "name": "3) create-package-upload",
       "request": {
         "method": "POST",
         "header": [],
@@ -66,23 +66,74 @@
               "type": "text"
             },
             {
-              "key": "dataset_title",
-              "value": "{{dataset_title}}",
-              "type": "text"
-            },
-            {
               "key": "owner_org",
               "value": "{{owner_org}}",
               "type": "text"
             },
             {
-              "key": "dataset_notes",
-              "value": "{{dataset_notes}}",
+              "key": "title_el",
+              "value": "{{title_el}}",
+              "type": "text"
+            },
+            {
+              "key": "notes_el",
+              "value": "{{notes_el}}",
+              "type": "text"
+            },
+            {
+              "key": "resource_name",
+              "value": "{{resource_name}}",
+              "type": "text"
+            },
+            {
+              "key": "title_en",
+              "value": "{{title_en}}",
+              "type": "text"
+            },
+            {
+              "key": "notes_en",
+              "value": "{{notes_en}}",
               "type": "text"
             },
             {
               "key": "license_id",
               "value": "{{license_id}}",
+              "type": "text"
+            },
+            {
+              "key": "private",
+              "value": "false",
+              "type": "text"
+            }
+          ]
+        },
+        "url": {
+          "raw": "{{local_base_url}}/create-package-upload",
+          "host": [
+            "{{local_base_url}}"
+          ],
+          "path": [
+            "create-package-upload"
+          ]
+        }
+      }
+    },
+    {
+      "name": "4) update-existing-resource",
+      "request": {
+        "method": "POST",
+        "header": [],
+        "body": {
+          "mode": "formdata",
+          "formdata": [
+            {
+              "key": "file",
+              "type": "file",
+              "src": []
+            },
+            {
+              "key": "resource_id",
+              "value": "{{resource_id}}",
               "type": "text"
             },
             {
@@ -94,21 +145,16 @@
               "key": "resource_format",
               "value": "CSV",
               "type": "text"
-            },
-            {
-              "key": "private",
-              "value": "false",
-              "type": "text"
             }
           ]
         },
         "url": {
-          "raw": "{{local_base_url}}/publish-file",
+          "raw": "{{local_base_url}}/update-existing-resource",
           "host": [
             "{{local_base_url}}"
           ],
           "path": [
-            "publish-file"
+            "update-existing-resource"
           ]
         }
       }

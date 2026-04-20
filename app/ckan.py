@@ -8,12 +8,19 @@ import requests
 
 
 class CKANClient:
-    def __init__(self, base_url: str, api_token: str, timeout_seconds: int = 60) -> None:
+    def __init__(
+        self,
+        base_url: str,
+        api_token: str,
+        timeout_seconds: int = 60,
+        auth_mode: str = "authorization_raw",
+    ) -> None:
         self.base_url = base_url.rstrip("/")
         self.api_token = api_token
         self.timeout_seconds = timeout_seconds
+        self.auth_mode = auth_mode
         self.session = requests.Session()
-        self.session.headers.update({"Authorization": self.api_token})
+        self.session.headers.update(_build_auth_headers(self.api_token, self.auth_mode))
 
     def _action_url(self, action: str) -> str:
         return f"{self.base_url}/api/3/action/{action}"
@@ -23,6 +30,15 @@ class CKANClient:
             return
         err = payload.get("error")
         raise RuntimeError(f"CKAN action '{action}' failed: {err}")
+
+    def _post_action(self, action: str, payload: dict[str, Any] | None = None) -> dict[str, Any]:
+        response = self.session.post(
+            self._action_url(action),
+            json=payload or {},
+            timeout=self.timeout_seconds,
+        )
+        response.raise_for_status()
+        return response.json()
 
     def package_create(
         self,
@@ -48,13 +64,7 @@ class CKANClient:
         if extra_fields:
             payload.update(extra_fields)
 
-        response = self.session.post(
-            self._action_url("package_create"),
-            json=payload,
-            timeout=self.timeout_seconds,
-        )
-        response.raise_for_status()
-        data = response.json()
+        data = self._post_action("package_create", payload)
         self._assert_success(data, "package_create")
         return data["result"]
 
@@ -80,6 +90,45 @@ class CKANClient:
         self._assert_success(data, "resource_create")
         return data["result"]
 
+    def resource_update(
+        self,
+        resource_id: str,
+        upload_path: Path,
+        resource_name: str | None = None,
+        resource_format: str | None = None,
+    ) -> dict[str, Any]:
+        with upload_path.open("rb") as fh:
+            files = {"upload": (upload_path.name, fh, "text/csv")}
+            form: dict[str, Any] = {"id": resource_id}
+            if resource_name:
+                form["name"] = resource_name
+            if resource_format:
+                form["format"] = resource_format
+            response = self.session.post(
+                self._action_url("resource_update"),
+                data=form,
+                files=files,
+                timeout=self.timeout_seconds,
+            )
+
+        response.raise_for_status()
+        data = response.json()
+        self._assert_success(data, "resource_update")
+        return data["result"]
+
+    def user_show_me(self) -> dict[str, Any]:
+        data = self._post_action("user_show", {"id": "me"})
+        self._assert_success(data, "user_show")
+        return data["result"]
+
+    def organization_list_for_user(self, permission: str = "create_dataset") -> list[dict[str, Any]]:
+        data = self._post_action(
+            "organization_list_for_user",
+            {"permission": permission, "all_fields": True},
+        )
+        self._assert_success(data, "organization_list_for_user")
+        return data["result"]
+
 
 def build_ckan_client() -> CKANClient:
     base_url = os.getenv("CKAN_BASE_URL", "https://staging.data.gov.gr")
@@ -87,4 +136,25 @@ def build_ckan_client() -> CKANClient:
     if not token:
         raise RuntimeError("Missing CKAN_API_TOKEN in environment.")
     timeout = int(os.getenv("CKAN_TIMEOUT_SECONDS", "60"))
-    return CKANClient(base_url=base_url, api_token=token, timeout_seconds=timeout)
+    auth_mode = os.getenv("CKAN_AUTH_MODE", "authorization_raw").strip().lower()
+    return CKANClient(
+        base_url=base_url,
+        api_token=token,
+        timeout_seconds=timeout,
+        auth_mode=auth_mode,
+    )
+
+
+def _build_auth_headers(token: str, mode: str) -> dict[str, str]:
+    t = token.strip()
+    m = mode.strip().lower()
+
+    if m == "authorization_bearer":
+        if t.lower().startswith("bearer "):
+            return {"Authorization": t}
+        return {"Authorization": f"Bearer {t}"}
+    if m == "x_ckan_api_key":
+        return {"X-CKAN-API-Key": t}
+
+    # Default: pass token exactly as Authorization header value.
+    return {"Authorization": t}
