@@ -42,22 +42,31 @@ Open browser UI:
 `multipart/form-data`
 - `file` (CSV or Excel)
 
-Returns cleaning report + preview rows.
+Returns cleaning report + preview rows + best-effort `license_detection` (for CSV files).
+Column headers are automatically normalized to CKAN/DataStore-safe names (ASCII snake_case, unique).
 
 ### `POST /create-package-upload`
 `multipart/form-data`
 - `file` (CSV or Excel)
 - `dataset_slug` (required, unique CKAN name)
 - `owner_org` (required, org ID/slug where dataset is created)
+- `applicable_legislation` (optional, default `https://eur-lex.europa.eu/eli/dir/2019/1024/oj/eng`)
 - `title_el` (required)
 - `notes_el` (required)
-- `resource_name` (required)
+- `resource_name` (required; if empty, it falls back to `<dataset_slug>.csv`)
 - `title_en` (optional)
 - `notes_en` (optional)
-- `license_id` (optional, default `cc-by`)
+- `license_id` (optional, default `odc-odbl`)
 - `private` (optional, default `false`)
 
 Creates dataset with `package_create`, then uploads a cleaned CSV with `resource_create`.
+
+### `GET /license-options`
+Returns merged license options from CKAN:
+- `license_list` (dataset-level license IDs)
+- `vocabulary_show?id=Licence` (resource-level licence vocabulary)
+
+`POST /create-package-upload` validates `license_id` strictly against these options.
 
 ### `POST /update-existing-resource`
 `multipart/form-data`

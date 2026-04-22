@@ -46,7 +46,7 @@ class CKANClient:
         title: str,
         owner_org: str,
         notes: str,
-        license_id: str = "cc-by",
+        license_id: str = "odc-odbl",
         tags: list[dict[str, str]] | None = None,
         private: bool = False,
         extra_fields: dict[str, Any] | None = None,

@@ -5,11 +5,13 @@ import uuid
 from pathlib import Path
 
 from dotenv import load_dotenv
-from fastapi import FastAPI, File, Form, HTTPException, UploadFile
+from fastapi import Depends, FastAPI, File, Form, HTTPException, UploadFile
 from fastapi.responses import FileResponse
 
 from .ckan import build_ckan_client
 from .cleaning import clean_dataframe, preview_rows, read_tabular_bytes
+from .forms import CreatePackageUploadForm, get_license_options
+from .license_detection import detect_license_from_upload
 
 # Always load .env from project root (opendataapp/.env), regardless of launch directory.
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
@@ -52,13 +54,30 @@ def _clean_to_temp_csv(file_name: str, raw: bytes) -> tuple[Path, dict]:
         "empty_rows_removed": report.empty_rows_removed,
         "duplicate_rows_removed": report.duplicate_rows_removed,
         "columns": report.columns,
+        "original_columns": report.original_columns,
     }
     return temp_csv, report_payload
+
+
+def _build_resource_name(resource_name: str, dataset_slug: str) -> str:
+    normalized = resource_name.strip()
+    if normalized:
+        return normalized
+    return f"{dataset_slug}.csv"
 
 
 @app.get("/health")
 def health() -> dict[str, str]:
     return {"status": "ok"}
+
+
+@app.get("/license-options")
+def license_options() -> dict:
+    options = get_license_options()
+    return {
+        "count": len(options),
+        "options": options,
+    }
 
 
 @app.get("/debug/ckan-auth")
@@ -138,32 +157,27 @@ async def validate_file(file: UploadFile = File(...)) -> dict:
         "empty_rows_removed": report.empty_rows_removed,
         "duplicate_rows_removed": report.duplicate_rows_removed,
         "columns": report.columns,
+        "original_columns": report.original_columns,
     }
+    license_detection = detect_license_from_upload(raw, file.filename or "")
 
     return {
         "source_filename": file.filename,
         "output_format": "CSV",
         "report": report_payload,
         "preview": preview_rows(cleaned_df, max_rows=10),
+        "license_detection": license_detection,
     }
 
 
 @app.post("/create-package-upload")
 async def create_package_upload(
     file: UploadFile = File(...),
-    dataset_slug: str = Form(...),
-    owner_org: str = Form(...),
-    title_el: str = Form(...),
-    notes_el: str = Form(...),
-    resource_name: str = Form(...),
-    title_en: str = Form(""),
-    notes_en: str = Form(""),
-    license_id: str = Form("cc-by"),
-    private: bool = Form(False),
+    form_data: CreatePackageUploadForm = Depends(CreatePackageUploadForm.as_form),
 ) -> dict:
-    if not dataset_slug.strip() or not owner_org.strip():
+    if not form_data.dataset_slug or not form_data.owner_org:
         raise HTTPException(status_code=400, detail="dataset_slug and owner_org are required.")
-    if not title_el.strip() or not notes_el.strip():
+    if not form_data.title_el or not form_data.notes_el:
         raise HTTPException(status_code=400, detail="title_el and notes_el are required.")
 
     _require_supported_file(file.filename or "")
@@ -172,27 +186,33 @@ async def create_package_upload(
         raise HTTPException(status_code=400, detail="Uploaded file is empty.")
 
     temp_csv, report_payload = _clean_to_temp_csv(file.filename or "", raw)
-    translated_title = {"el": title_el.strip(), "en": title_en.strip()}
-    translated_notes = {"el": notes_el.strip(), "en": notes_en.strip()}
+    resolved_resource_name = _build_resource_name(
+        resource_name=form_data.resource_name,
+        dataset_slug=form_data.dataset_slug,
+    )
+    translated_title = {"el": form_data.title_el, "en": form_data.title_en}
+    translated_notes = {"el": form_data.notes_el, "en": form_data.notes_en}
     extra_fields = {
         "title_translated": translated_title,
         "notes_translated": translated_notes,
     }
+    if form_data.applicable_legislation:
+        extra_fields["applicable_legislation"] = [form_data.applicable_legislation]
 
     try:
         client = build_ckan_client()
         dataset = client.package_create(
-            name=dataset_slug,
-            title=title_el.strip(),
-            owner_org=owner_org,
-            notes=notes_el.strip(),
-            license_id=license_id,
-            private=private,
+            name=form_data.dataset_slug,
+            title=form_data.title_el,
+            owner_org=form_data.owner_org,
+            notes=form_data.notes_el,
+            license_id=form_data.license_id,
+            private=form_data.private,
             extra_fields=extra_fields,
         )
         resource = client.resource_create(
             package_id=dataset["id"],
-            resource_name=resource_name,
+            resource_name=resolved_resource_name,
             resource_format="CSV",
             upload_path=temp_csv,
         )

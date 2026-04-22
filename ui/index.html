@@ -1,9 +1,9 @@
-<!doctype html>
-<html lang="en">
+﻿<!doctype html>
+<html lang="el">
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>opendataapp workflow</title>
+  <title>opendataapp ροή εργασίας</title>
   <style>
     :root {
       --bg: #f6f8ff;
@@ -38,6 +38,12 @@
       width: 100%; padding: 10px; border: 1px solid var(--line); border-radius: 8px;
       background: #fff; color: var(--text);
     }
+    input[readonly] {
+      background: #eef1f5;
+      color: #6d7685;
+      border-color: #cfd6e2;
+      cursor: not-allowed;
+    }
     textarea { min-height: 84px; resize: vertical; }
     .row { display: flex; gap: 10px; align-items: center; margin-top: 12px; flex-wrap: wrap; }
     button {
@@ -61,20 +67,20 @@
   <div class="wrap">
     <div class="card">
       <h1>opendataapp</h1>
-      <p>Workflow: validate file, then create a new package or update an existing resource.</p>
+      <p>Ροή εργασίας: έλεγχος αρχείου και στη συνέχεια δημιουργία νέου συνόλου ή ενημέρωση υπάρχοντος πόρου.</p>
     </div>
 
     <div class="card">
       <div class="grid">
         <div>
-          <label for="workflow_mode">Workflow mode</label>
+          <label for="workflow_mode">Λειτουργία ροής</label>
           <select id="workflow_mode">
-            <option value="create">Create new package + upload file</option>
-            <option value="update">Update existing resource file</option>
+            <option value="create">Δημιουργία νέου συνόλου + μεταφόρτωση αρχείου</option>
+            <option value="update">Ενημέρωση αρχείου υπάρχοντος πόρου</option>
           </select>
         </div>
         <div>
-          <label for="file">Data file (CSV or Excel)</label>
+          <label for="file">Αρχείο δεδομένων (CSV ή Excel)</label>
           <input id="file" type="file" accept=".csv,.xlsx,.xls,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel" />
         </div>
       </div>
@@ -82,59 +88,69 @@
       <div id="create_fields">
         <div class="grid">
           <div>
-            <label for="dataset_slug">Dataset slug (required, unique)</label>
+            <label for="dataset_slug">Slug συνόλου δεδομένων (υποχρεωτικό, μοναδικό)</label>
             <input id="dataset_slug" type="text" value="dataset-20260420-a" />
           </div>
           <div>
-            <label for="owner_org">Owner org id/slug (required)</label>
-            <input id="owner_org" type="text" placeholder="thermi-2026" />
+            <label for="owner_org">ID/slug οργανισμού ιδιοκτήτη (υποχρεωτικό)</label>
+            <input id="owner_org" type="text" value="thermi-2026" readonly />
           </div>
           <div>
-            <label for="title_el">Title (Greek, required)</label>
+            <label for="applicable_legislation">Εφαρμοστέα Νομοθεσία</label>
+            <input
+              id="applicable_legislation"
+              type="text"
+              value="https://eur-lex.europa.eu/eli/dir/2019/1024/oj/eng"
+              readonly
+            />
+          </div>
+          <div>
+            <label for="title_el">Τίτλος (Ελληνικά, υποχρεωτικό)</label>
             <input id="title_el" type="text" />
           </div>
           <div>
-            <label for="title_en">Title (English, optional)</label>
+            <label for="title_en">Τίτλος (Αγγλικά, προαιρετικό)</label>
             <input id="title_en" type="text" />
           </div>
           <div>
-            <label for="resource_name_create">Resource name (required)</label>
+            <label for="resource_name_create">Όνομα πόρου (υποχρεωτικό)</label>
             <input id="resource_name_create" type="text" value="uploaded-csv" />
           </div>
           <div>
-            <label for="license_id">License ID</label>
-            <input id="license_id" type="text" value="cc-by" />
+            <label for="license_id">ID άδειας</label>
+            <select id="license_id"></select>
+            <p class="muted">Αν δεν γνωρίζετε τη συγκεκριμένη άδεια, αφήστε την προεπιλεγμένη επιλογή.</p>
           </div>
         </div>
-        <label for="notes_el">Description (Greek, required)</label>
+        <label for="notes_el">Περιγραφή (Ελληνικά, υποχρεωτικό)</label>
         <textarea id="notes_el"></textarea>
-        <label for="notes_en">Description (English, optional)</label>
+        <label for="notes_en">Περιγραφή (Αγγλικά, προαιρετικό)</label>
         <textarea id="notes_en"></textarea>
       </div>
 
       <div id="update_fields" class="hidden">
         <div class="grid">
           <div>
-            <label for="resource_id">Resource ID (required)</label>
+            <label for="resource_id">ID πόρου (υποχρεωτικό)</label>
             <input id="resource_id" type="text" placeholder="99ea3d8c-..." />
           </div>
           <div>
-            <label for="resource_name_update">Resource name (optional)</label>
+            <label for="resource_name_update">Όνομα πόρου (προαιρετικό)</label>
             <input id="resource_name_update" type="text" value="" />
           </div>
         </div>
       </div>
 
       <div class="row">
-        <button id="validate_btn">Validate File</button>
-        <button id="execute_btn" class="secondary">Run Workflow</button>
+        <button id="validate_btn">Έλεγχος αρχείου</button>
+        <button id="execute_btn" class="secondary">Εκτέλεση ροής</button>
         <span id="status" class="muted"></span>
       </div>
     </div>
 
     <div class="card">
-      <strong>Response</strong>
-      <pre id="output">No request yet.</pre>
+      <strong>Απόκριση</strong>
+      <pre id="output">Δεν υπάρχει αίτημα ακόμη.</pre>
     </div>
   </div>
 
@@ -144,6 +160,7 @@
     const modeEl = document.getElementById("workflow_mode");
     const createFieldsEl = document.getElementById("create_fields");
     const updateFieldsEl = document.getElementById("update_fields");
+    const licenseSelectEl = document.getElementById("license_id");
 
     function setStatus(text, isError) {
       statusEl.textContent = text || "";
@@ -153,7 +170,7 @@
     function getFile() {
       const fileInput = document.getElementById("file");
       if (!fileInput.files || fileInput.files.length === 0) {
-        throw new Error("Select a CSV or Excel file first.");
+        throw new Error("Επιλέξτε πρώτα αρχείο CSV ή Excel.");
       }
       return fileInput.files[0];
     }
@@ -166,16 +183,55 @@
 
     async function doValidate() {
       try {
-        setStatus("Validating...", false);
+        setStatus("Γίνεται έλεγχος...", false);
         const file = getFile();
         const form = new FormData();
         form.append("file", file);
         const res = await fetch("/validate-file", { method: "POST", body: form });
         const json = await res.json();
         output.textContent = JSON.stringify(json, null, 2);
-        setStatus(res.ok ? "Validation completed." : "Validation failed.", !res.ok);
+        const detected = json && json.license_detection;
+        if (res.ok && detected && detected.detected && detected.license_id) {
+          const maybeOption = [...licenseSelectEl.options].find((opt) => opt.value === detected.license_id);
+          if (maybeOption) {
+            licenseSelectEl.value = detected.license_id;
+          }
+        }
+        setStatus(res.ok ? "Ο έλεγχος ολοκληρώθηκε." : "Ο έλεγχος απέτυχε.", !res.ok);
       } catch (err) {
         setStatus(err.message, true);
+      }
+    }
+
+    async function loadLicenseOptions() {
+      try {
+        const res = await fetch("/license-options");
+        const json = await res.json();
+        if (!res.ok || !json || !Array.isArray(json.options)) {
+          return;
+        }
+        licenseSelectEl.innerHTML = "";
+        for (const option of json.options) {
+          const el = document.createElement("option");
+          el.value = option.value || "";
+          el.textContent = option.label && option.label !== option.value
+            ? `${option.label} (${option.value})`
+            : (option.value || "");
+          licenseSelectEl.appendChild(el);
+        }
+        const defaultOption = [...licenseSelectEl.options].find((opt) => opt.value === "odc-odbl");
+        if (defaultOption) {
+          licenseSelectEl.value = "odc-odbl";
+        } else if (licenseSelectEl.options.length > 0) {
+          licenseSelectEl.selectedIndex = 0;
+        }
+      } catch (err) {
+        licenseSelectEl.innerHTML = "";
+        const fallback = document.createElement("option");
+        fallback.value = "odc-odbl";
+        fallback.textContent = "odc-odbl";
+        licenseSelectEl.appendChild(fallback);
+        licenseSelectEl.value = "odc-odbl";
       }
     }
 
@@ -183,12 +239,13 @@
       form.append("file", file);
       form.append("dataset_slug", document.getElementById("dataset_slug").value);
       form.append("owner_org", document.getElementById("owner_org").value);
+      form.append("applicable_legislation", document.getElementById("applicable_legislation").value);
       form.append("title_el", document.getElementById("title_el").value);
       form.append("notes_el", document.getElementById("notes_el").value);
       form.append("resource_name", document.getElementById("resource_name_create").value);
       form.append("title_en", document.getElementById("title_en").value);
       form.append("notes_en", document.getElementById("notes_en").value);
-      form.append("license_id", document.getElementById("license_id").value);
+      form.append("license_id", licenseSelectEl.value);
       return fetch("/create-package-upload", { method: "POST", body: form });
     }
 
@@ -202,14 +259,14 @@
 
     async function executeWorkflow() {
       try {
-        setStatus("Running workflow...", false);
+        setStatus("Εκτελείται η ροή...", false);
         const mode = modeEl.value;
         const file = getFile();
         const form = new FormData();
         const res = mode === "create" ? await runCreate(form, file) : await runUpdate(form, file);
         const json = await res.json();
         output.textContent = JSON.stringify(json, null, 2);
-        setStatus(res.ok ? "Workflow completed." : "Workflow failed.", !res.ok);
+        setStatus(res.ok ? "Η ροή ολοκληρώθηκε." : "Η ροή απέτυχε.", !res.ok);
       } catch (err) {
         setStatus(err.message, true);
       }
@@ -218,6 +275,7 @@
     modeEl.addEventListener("change", switchMode);
     document.getElementById("validate_btn").addEventListener("click", doValidate);
     document.getElementById("execute_btn").addEventListener("click", executeWorkflow);
+    loadLicenseOptions();
     switchMode();
   </script>
 </body>

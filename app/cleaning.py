@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+import re
+import unicodedata
 from dataclasses import dataclass
 from io import BytesIO, StringIO
 from typing import Any
@@ -14,6 +16,62 @@ class CleaningReport:
     empty_rows_removed: int
     duplicate_rows_removed: int
     columns: list[str]
+    original_columns: list[str]
+
+
+_GREEK_TO_LATIN = {
+    "α": "a",
+    "β": "v",
+    "γ": "g",
+    "δ": "d",
+    "ε": "e",
+    "ζ": "z",
+    "η": "i",
+    "θ": "th",
+    "ι": "i",
+    "κ": "k",
+    "λ": "l",
+    "μ": "m",
+    "ν": "n",
+    "ξ": "x",
+    "ο": "o",
+    "π": "p",
+    "ρ": "r",
+    "σ": "s",
+    "ς": "s",
+    "τ": "t",
+    "υ": "y",
+    "φ": "f",
+    "χ": "ch",
+    "ψ": "ps",
+    "ω": "o",
+}
+
+
+def _transliterate_greek(text: str) -> str:
+    decomposed = unicodedata.normalize("NFD", text)
+    without_diacritics = "".join(ch for ch in decomposed if unicodedata.category(ch) != "Mn")
+    base = without_diacritics.lower()
+    return "".join(_GREEK_TO_LATIN.get(ch, ch) for ch in base)
+
+
+def _sanitize_column_name(raw_name: str, index: int, used: set[str]) -> str:
+    transliterated = _transliterate_greek(str(raw_name).strip())
+    normalized = re.sub(r"[^a-zA-Z0-9_]+", "_", transliterated)
+    normalized = re.sub(r"_+", "_", normalized).strip("_").lower()
+
+    if not normalized:
+        normalized = f"col_{index + 1}"
+    if not re.match(r"^[a-z_]", normalized):
+        normalized = f"col_{normalized}"
+
+    candidate = normalized
+    suffix = 2
+    while candidate in used:
+        candidate = f"{normalized}_{suffix}"
+        suffix += 1
+    used.add(candidate)
+    return candidate
 
 
 def read_csv_bytes(raw: bytes) -> pd.DataFrame:
@@ -37,7 +95,11 @@ def read_tabular_bytes(raw: bytes, filename: str) -> pd.DataFrame:
 def clean_dataframe(df: pd.DataFrame) -> tuple[pd.DataFrame, CleaningReport]:
     rows_in = len(df.index)
 
-    normalized_columns = [str(c).strip() for c in df.columns.tolist()]
+    original_columns = [str(c).strip() for c in df.columns.tolist()]
+    used: set[str] = set()
+    normalized_columns = [
+        _sanitize_column_name(c, idx, used) for idx, c in enumerate(original_columns)
+    ]
     df = df.copy()
     df.columns = normalized_columns
 
@@ -53,6 +115,7 @@ def clean_dataframe(df: pd.DataFrame) -> tuple[pd.DataFrame, CleaningReport]:
         empty_rows_removed=rows_in - after_empty_drop,
         duplicate_rows_removed=after_empty_drop - rows_out,
         columns=normalized_columns,
+        original_columns=original_columns,
     )
     return df, report
 
