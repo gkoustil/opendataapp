@@ -82,9 +82,11 @@ def validate_license_id(license_id: str) -> str:
 
 @dataclass
 class CreatePackageUploadForm:
+    service_unit: str
     dataset_slug: str
     owner_org: str
     applicable_legislation: str
+    dataset_type: str
     title_el: str
     notes_el: str
     resource_name: str
@@ -96,9 +98,11 @@ class CreatePackageUploadForm:
     @classmethod
     def as_form(
         cls,
+        service_unit: str = Form(""),
         dataset_slug: str = Form(...),
         owner_org: str = Form(...),
         applicable_legislation: str = Form("https://eur-lex.europa.eu/eli/dir/2019/1024/oj/eng"),
+        dataset_type: str = Form(""),
         title_el: str = Form(...),
         notes_el: str = Form(...),
         resource_name: str = Form(...),
@@ -109,9 +113,11 @@ class CreatePackageUploadForm:
     ) -> "CreatePackageUploadForm":
         validated_license_id = validate_license_id(license_id)
         return cls(
+            service_unit=service_unit.strip(),
             dataset_slug=dataset_slug.strip(),
             owner_org=owner_org.strip(),
             applicable_legislation=applicable_legislation.strip(),
+            dataset_type=dataset_type.strip(),
             title_el=title_el.strip(),
             notes_el=notes_el.strip(),
             resource_name=resource_name.strip(),

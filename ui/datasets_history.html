@@ -1,0 +1,170 @@
+{% extends "base.html" %}
+
+{% block title %}Σταλμένα Σύνολα Δεδομένων{% endblock %}
+
+{% block styles %}
+<style>
+  .wrap { max-width: 1100px; margin: 24px auto; padding: 0 16px; }
+  .card {
+    background: #ffffff;
+    border: 1px solid #d8dfeb;
+    border-radius: 12px;
+    padding: 18px;
+    margin-bottom: 14px;
+  }
+  h2 {
+    margin: 0 0 8px;
+    font-size: 22px;
+    color: #1b2535;
+  }
+  .muted {
+    margin: 0;
+    color: #5f6d82;
+    font-size: 14px;
+  }
+  .table-wrap {
+    margin-top: 12px;
+    overflow: auto;
+    border: 1px solid #d8dfeb;
+    border-radius: 10px;
+  }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    background: #fff;
+  }
+  th, td {
+    border-bottom: 1px solid #e5ebf5;
+    padding: 10px;
+    text-align: left;
+    white-space: nowrap;
+    font-size: 14px;
+    color: #1b2535;
+  }
+  th {
+    background: #f4f7fc;
+    font-weight: 700;
+    position: sticky;
+    top: 0;
+    z-index: 1;
+  }
+  tr:last-child td {
+    border-bottom: 0;
+  }
+  .empty {
+    padding: 14px;
+    color: #5f6d82;
+    font-size: 14px;
+  }
+  a.dataset-link {
+    color: #0a66ff;
+    text-decoration: none;
+    font-weight: 600;
+  }
+  a.dataset-link:hover {
+    text-decoration: underline;
+  }
+  a.file-link {
+    color: #1b2535;
+    text-decoration: none;
+    border-bottom: 1px dashed #8392a9;
+  }
+  a.file-link:hover {
+    color: #0a66ff;
+    border-bottom-color: #0a66ff;
+  }
+  .actions-cell {
+    text-align: center;
+  }
+  .icon-action-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 30px;
+    height: 30px;
+    border-radius: 8px;
+    border: 1px solid #c8d5ea;
+    background: #f4f8ff;
+    color: #0a66ff;
+    text-decoration: none;
+    font-size: 16px;
+    line-height: 1;
+  }
+  .icon-action-btn:hover {
+    background: #e8f1ff;
+    border-color: #9fbae5;
+  }
+  .actions-group {
+    display: inline-flex;
+    gap: 6px;
+    align-items: center;
+    justify-content: center;
+  }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="wrap">
+  <div class="card">
+    <h2>Σύνολα που στάλθηκαν στο Data.gov</h2>
+    <p class="muted">Εμφάνιση καταγραφών από τοπική βάση (`workflow_logs`) για επιτυχημένες δημιουργίες συνόλων.</p>
+
+    {% if datasets %}
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Ημερομηνία</th>
+            <th>Slug</th>
+            <th>Τίτλος</th>
+            <th>Package ID</th>
+            <th>Αρχείο</th>
+            <th>Σύνδεσμος</th>
+            <th>Ενέργειες</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for ds in datasets %}
+          <tr>
+            <td>{{ ds.created_at.strftime("%Y-%m-%d") if ds.created_at else "-" }}</td>
+            <td>{{ ds.dataset_slug or "-" }}</td>
+            <td>{{ ds.dataset_title or "-" }}</td>
+            <td>{{ ds.package_id or "-" }}</td>
+            <td>
+              {% if ds.file_url and ds.source_filename %}
+              <a class="file-link" href="{{ ds.file_url }}">{{ ds.source_filename }}</a>
+              {% else %}
+              {{ ds.source_filename or "-" }}
+              {% endif %}
+            </td>
+            <td>
+              {% if ds.dataset_url %}
+              <a class="dataset-link" href="{{ ds.dataset_url }}" target="_blank" rel="noopener noreferrer">Άνοιγμα</a>
+              {% else %}
+              -
+              {% endif %}
+            </td>
+            <td class="actions-cell">
+              <span class="actions-group">
+                {% if ds.add_url %}
+                <a class="icon-action-btn" href="{{ ds.add_url }}" title="Προσθήκη νέου πόρου" aria-label="Προσθήκη νέου πόρου">+</a>
+                {% endif %}
+                {% if ds.index_url %}
+                <a class="icon-action-btn" href="{{ ds.index_url }}" title="Ενημέρωση υπάρχοντος πόρου" aria-label="Ενημέρωση υπάρχοντος πόρου">✎</a>
+                {% endif %}
+                {% if not ds.add_url and not ds.index_url %}
+                -
+                {% endif %}
+              </span>
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% else %}
+    <div class="empty">Δεν βρέθηκαν καταγραφές αποστολής συνόλων ακόμη.</div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

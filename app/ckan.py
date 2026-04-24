@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import json
 import os
 from pathlib import Path
 from typing import Any
@@ -71,11 +72,19 @@ class CKANClient:
     def resource_create(
         self, package_id: str, resource_name: str, resource_format: str, upload_path: Path
     ) -> dict[str, Any]:
+        translated_name = {"el": resource_name, "en": resource_name}
+        translated_description = {"el": "", "en": ""}
         with upload_path.open("rb") as fh:
             files = {"upload": (upload_path.name, fh, "text/csv")}
             form = {
                 "package_id": package_id,
                 "name": resource_name,
+                # Compatibility fields for CKAN instances/extensions that map
+                # resource title under different form keys.
+                "title": resource_name,
+                "resource_name": resource_name,
+                "name_translated": json.dumps(translated_name, ensure_ascii=False),
+                "description_translated": json.dumps(translated_description, ensure_ascii=False),
                 "format": resource_format,
             }
             response = self.session.post(
@@ -88,7 +97,24 @@ class CKANClient:
         response.raise_for_status()
         data = response.json()
         self._assert_success(data, "resource_create")
-        return data["result"]
+        result = data["result"]
+
+        # Some CKAN deployments populate only title and leave name empty on
+        # multipart create. Force metadata patch to keep a visible resource name.
+        if result.get("id"):
+            try:
+                patched = self.resource_patch(
+                    resource_id=result["id"],
+                    resource_name=resource_name,
+                    resource_format=resource_format,
+                )
+                if (patched.get("name") or "").strip():
+                    return patched
+            except Exception:
+                # Keep original result if patch is not supported by this CKAN.
+                pass
+
+        return result
 
     def resource_update(
         self,
@@ -97,11 +123,28 @@ class CKANClient:
         resource_name: str | None = None,
         resource_format: str | None = None,
     ) -> dict[str, Any]:
+        existing_name: str | None = None
+        if not resource_name:
+            try:
+                existing = self.resource_show(resource_id)
+                existing_name = (
+                    str(existing.get("name") or existing.get("title") or "").strip() or None
+                )
+            except Exception:
+                existing_name = None
+        resolved_name = (resource_name or existing_name or "").strip() or None
+
         with upload_path.open("rb") as fh:
             files = {"upload": (upload_path.name, fh, "text/csv")}
             form: dict[str, Any] = {"id": resource_id}
-            if resource_name:
-                form["name"] = resource_name
+            if resolved_name:
+                form["name"] = resolved_name
+                form["title"] = resolved_name
+                form["resource_name"] = resolved_name
+                form["name_translated"] = json.dumps(
+                    {"el": resolved_name, "en": resolved_name}, ensure_ascii=False
+                )
+                form["description_translated"] = json.dumps({"el": "", "en": ""}, ensure_ascii=False)
             if resource_format:
                 form["format"] = resource_format
             response = self.session.post(
@@ -114,6 +157,46 @@ class CKANClient:
         response.raise_for_status()
         data = response.json()
         self._assert_success(data, "resource_update")
+        result = data["result"]
+
+        # Some CKAN deployments drop resource name on multipart update.
+        # Re-apply it if we resolved one.
+        if resolved_name and not str(result.get("name") or "").strip():
+            try:
+                patched = self.resource_patch(
+                    resource_id=resource_id,
+                    resource_name=resolved_name,
+                    resource_format=resource_format,
+                )
+                if str(patched.get("name") or "").strip():
+                    return patched
+            except Exception:
+                pass
+
+        return result
+
+    def resource_show(self, resource_id: str) -> dict[str, Any]:
+        data = self._post_action("resource_show", {"id": resource_id})
+        self._assert_success(data, "resource_show")
+        return data["result"]
+
+    def resource_patch(
+        self,
+        resource_id: str,
+        resource_name: str | None = None,
+        resource_format: str | None = None,
+    ) -> dict[str, Any]:
+        payload: dict[str, Any] = {"id": resource_id}
+        if resource_name:
+            payload["name"] = resource_name
+            payload["title"] = resource_name
+            payload["resource_name"] = resource_name
+            payload["name_translated"] = {"el": resource_name, "en": resource_name}
+            payload["description_translated"] = {"el": "", "en": ""}
+        if resource_format:
+            payload["format"] = resource_format
+        data = self._post_action("resource_patch", payload)
+        self._assert_success(data, "resource_patch")
         return data["result"]
 
     def user_show_me(self) -> dict[str, Any]:
