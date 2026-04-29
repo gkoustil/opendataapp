@@ -111,6 +111,8 @@
     font-weight: 700;
     cursor: pointer;
     display: block;
+    margin-left: auto;
+    margin-right: auto;
   }
   .btn:hover {
     background: #0049c8;
@@ -121,6 +123,19 @@
     font-size: 13px;
     color: #60708b;
   }
+  .signup-link {
+    margin-top: 10px;
+    text-align: center;
+    font-size: 14px;
+  }
+  .signup-link a {
+    color: #0a66ff;
+    text-decoration: none;
+    font-weight: 700;
+  }
+  .signup-link a:hover {
+    text-decoration: underline;
+  }
   .error-box {
     margin: 0 0 12px;
     padding: 8px 10px;
@@ -128,6 +143,15 @@
     background: #fff2f7;
     border-radius: 8px;
     color: #9a1d45;
+    font-size: 13px;
+  }
+  .success-box {
+    margin: 0 0 12px;
+    padding: 8px 10px;
+    border: 1px solid #b4dfbe;
+    background: #edfdf1;
+    border-radius: 8px;
+    color: #166433;
     font-size: 13px;
   }
 </style>
@@ -141,6 +165,9 @@
 
     {% if error %}
     <div class="error-box">{{ error }}</div>
+    {% endif %}
+    {% if success %}
+    <div class="success-box">{{ success }}</div>
     {% endif %}
 
     <form action="/login" method="post">
@@ -168,6 +195,9 @@
 
       <button type="submit" class="btn">Σύνδεση</button>
     </form>
+    <div class="signup-link">
+      Δεν έχετε λογαριασμό; <a href="/signup">Υποβολή αιτήματος εγγραφής</a>
+    </div>
     <div class="help">Η πρόσβαση στην εφαρμογή απαιτεί έγκυρο λογαριασμό.</div>
   </section>
 </div>

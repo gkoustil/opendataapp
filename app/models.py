@@ -34,6 +34,11 @@ class WorkflowLog:
 class AppUser:
     username: str
     password_hash: str
+    email: str | None = None
+    first_name: str | None = None
+    last_name: str | None = None
+    owner_org: str | None = None
+    must_change_password: bool = False
     is_superadmin: bool = False
     is_active: bool = True
     created_at: datetime = field(default_factory=lambda: datetime.now(timezone.utc))

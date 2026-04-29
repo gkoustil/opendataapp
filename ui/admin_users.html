@@ -1,0 +1,288 @@
+{% extends "base.html" %}
+
+{% block title %}Χρήστες | Εφαρμογή Ανοιχτών Δεδομένων{% endblock %}
+
+{% block styles %}
+<style>
+  .wrap {
+    max-width: 1200px;
+    margin: 24px auto;
+    padding: 0 16px;
+  }
+  .card {
+    background: #fff;
+    border: 1px solid #d8dfeb;
+    border-radius: 12px;
+    padding: 16px;
+  }
+  .topbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    flex-wrap: wrap;
+    margin-bottom: 14px;
+  }
+  .topbar h2 {
+    margin: 0;
+    color: #142544;
+  }
+  .new-btn {
+    border: 0;
+    border-radius: 8px;
+    background: #0a66ff;
+    color: #fff;
+    text-decoration: none;
+    padding: 9px 14px;
+    font-weight: 700;
+    display: inline-block;
+  }
+  .table-wrap {
+    overflow-x: auto;
+  }
+  .tabs {
+    display: flex;
+    gap: 8px;
+    margin-bottom: 12px;
+    flex-wrap: wrap;
+  }
+  .tab-btn {
+    border: 1px solid #c6d4ec;
+    border-radius: 8px;
+    background: #f4f8ff;
+    color: #1f355a;
+    padding: 7px 12px;
+    font-weight: 700;
+    cursor: pointer;
+    font-size: 13px;
+  }
+  .tab-btn.active {
+    background: #0a66ff;
+    border-color: #0a66ff;
+    color: #fff;
+  }
+  .tab-panel.hidden {
+    display: none;
+  }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    min-width: 760px;
+  }
+  th, td {
+    border-bottom: 1px solid #e1e8f3;
+    text-align: left;
+    vertical-align: top;
+    padding: 8px;
+    font-size: 13px;
+  }
+  th {
+    color: #22324c;
+    background: #f7faff;
+  }
+  .btn-edit {
+    border: 0;
+    border-radius: 6px;
+    padding: 7px 11px;
+    font-weight: 700;
+    cursor: pointer;
+    font-size: 12px;
+    background: #0a66ff;
+    color: #fff;
+    text-decoration: none;
+    display: inline-block;
+  }
+  .btn-ok,
+  .btn-no {
+    border: 0;
+    border-radius: 6px;
+    padding: 6px 10px;
+    font-weight: 700;
+    cursor: pointer;
+    font-size: 12px;
+    color: #fff;
+  }
+  .btn-ok {
+    background: #198754;
+  }
+  .btn-no {
+    background: #b02a37;
+  }
+  .actions-inline {
+    display: inline-flex;
+    gap: 6px;
+    flex-wrap: wrap;
+  }
+  .status-pill {
+    display: inline-block;
+    border-radius: 999px;
+    padding: 2px 8px;
+    font-size: 12px;
+    font-weight: 700;
+    border: 1px solid transparent;
+  }
+  .status-pending {
+    background: #fff7e8;
+    border-color: #f2d08e;
+    color: #8a5a00;
+  }
+  .status-approved {
+    background: #edfdf1;
+    border-color: #b4dfbe;
+    color: #166433;
+  }
+  .status-rejected {
+    background: #fff2f7;
+    border-color: #efbfd0;
+    color: #9a1d45;
+  }
+  .error-box,
+  .success-box {
+    margin: 0 0 12px;
+    padding: 9px 10px;
+    border-radius: 8px;
+    font-size: 14px;
+  }
+  .error-box {
+    border: 1px solid #efbfd0;
+    background: #fff2f7;
+    color: #9a1d45;
+  }
+  .success-box {
+    border: 1px solid #b4dfbe;
+    background: #edfdf1;
+    color: #166433;
+  }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="wrap">
+  <section class="card">
+    <div class="topbar">
+      <h2>Διαχείριση Χρηστών</h2>
+      <a class="new-btn" href="/admin/users/new">+ Νέος χρήστης</a>
+    </div>
+
+    {% if error %}
+    <div class="error-box">{{ error }}</div>
+    {% endif %}
+
+    {% if success %}
+    <div class="success-box">{{ success }}</div>
+    {% endif %}
+
+    <div class="tabs">
+      <button id="tab_users_btn" class="tab-btn active" type="button">Χρήστες</button>
+      <button id="tab_requests_btn" class="tab-btn" type="button">Αιτήματα Εγγραφής</button>
+    </div>
+
+    <div id="tab_users" class="tab-panel">
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>ID</th>
+              <th>Username</th>
+              <th>Email</th>
+              <th>Όνομα</th>
+              <th>Επώνυμο</th>
+              <th>Διεύθυνση/Αυτοτελές</th>
+              <th>Ενέργειες</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for user in users %}
+            <tr>
+              <td>{{ user.id }}</td>
+              <td>{{ user.username }}</td>
+              <td>{{ user.email or "-" }}</td>
+              <td>{{ user.first_name or "-" }}</td>
+              <td>{{ user.last_name or "-" }}</td>
+              <td>{{ user.owner_org or "-" }}</td>
+              <td>
+                <a class="btn-edit" href="/admin/users/{{ user.id }}">Επεξεργασία</a>
+              </td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <div id="tab_requests" class="tab-panel hidden">
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>ID</th>
+              <th>Ημερομηνία</th>
+              <th>Email</th>
+              <th>Όνομα</th>
+              <th>Επώνυμο</th>
+              <th>Διεύθυνση/Αυτοτελές</th>
+              <th>Κατάσταση</th>
+              <th>Ενέργειες</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for req in signup_requests %}
+            <tr>
+              <td>{{ req.id }}</td>
+              <td>{{ req.created_at.strftime("%Y-%m-%d %H:%M") if req.created_at else "-" }}</td>
+              <td>{{ req.email }}</td>
+              <td>{{ req.first_name }}</td>
+              <td>{{ req.last_name }}</td>
+              <td>{{ req.owner_org }}</td>
+              <td>
+                <span class="status-pill status-{{ req.status }}">{{ req.status }}</span>
+              </td>
+              <td>
+                {% if req.status == "pending" %}
+                <span class="actions-inline">
+                  <form action="/admin/signup-requests/{{ req.id }}/approve" method="post" style="display:inline;">
+                    <button type="submit" class="btn-ok">Έγκριση</button>
+                  </form>
+                  <form action="/admin/signup-requests/{{ req.id }}/reject" method="post" style="display:inline;" onsubmit="return confirm('Να απορριφθεί το αίτημα;');">
+                    <button type="submit" class="btn-no">Απόρριψη</button>
+                  </form>
+                </span>
+                {% else %}
+                -
+                {% endif %}
+              </td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  const tabUsersBtn = document.getElementById("tab_users_btn");
+  const tabRequestsBtn = document.getElementById("tab_requests_btn");
+  const tabUsers = document.getElementById("tab_users");
+  const tabRequests = document.getElementById("tab_requests");
+
+  function showUsersTab() {
+    tabUsersBtn.classList.add("active");
+    tabRequestsBtn.classList.remove("active");
+    tabUsers.classList.remove("hidden");
+    tabRequests.classList.add("hidden");
+  }
+
+  function showRequestsTab() {
+    tabUsersBtn.classList.remove("active");
+    tabRequestsBtn.classList.add("active");
+    tabUsers.classList.add("hidden");
+    tabRequests.classList.remove("hidden");
+  }
+
+  tabUsersBtn.addEventListener("click", showUsersTab);
+  tabRequestsBtn.addEventListener("click", showRequestsTab);
+</script>
+{% endblock %}

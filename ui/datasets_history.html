@@ -76,6 +76,9 @@
   .actions-cell {
     text-align: center;
   }
+  .package-id-cell {
+    text-align: center;
+  }
   .icon-action-btn {
     display: inline-flex;
     align-items: center;
@@ -94,11 +97,110 @@
     background: #e8f1ff;
     border-color: #9fbae5;
   }
+  .icon-action-btn.icon-danger {
+    color: #a31540;
+    border-color: #efbfd0;
+    background: #fff2f7;
+  }
+  .icon-action-btn.icon-danger:hover {
+    background: #ffe7ef;
+    border-color: #e79bb3;
+  }
   .actions-group {
     display: inline-flex;
     gap: 6px;
     align-items: center;
     justify-content: center;
+  }
+  .error-box,
+  .success-box {
+    margin: 0 0 12px;
+    padding: 9px 10px;
+    border-radius: 8px;
+    font-size: 14px;
+  }
+  .error-box {
+    border: 1px solid #efbfd0;
+    background: #fff2f7;
+    color: #9a1d45;
+  }
+  .success-box {
+    border: 1px solid #b4dfbe;
+    background: #edfdf1;
+    color: #166433;
+  }
+  .copy-id-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 24px;
+    height: 24px;
+    border: 1px solid #c8d5ea;
+    border-radius: 6px;
+    background: #f4f8ff;
+    color: #0a66ff;
+    cursor: pointer;
+    font-size: 13px;
+    line-height: 1;
+  }
+  .copy-id-btn:hover {
+    background: #e8f1ff;
+    border-color: #9fbae5;
+  }
+  .copy-id-btn.copied {
+    background: #e9fbe9;
+    border-color: #9ad29a;
+    color: #1e7a2e;
+  }
+  .status-badge {
+    display: inline-flex;
+    align-items: center;
+    padding: 2px 8px;
+    border-radius: 999px;
+    font-size: 12px;
+    font-weight: 700;
+    margin-left: 8px;
+    border: 1px solid transparent;
+  }
+  .status-ready {
+    background: #edfdf1;
+    border-color: #9ad29a;
+    color: #166433;
+  }
+  .status-errors {
+    background: #fff2f7;
+    border-color: #efbfd0;
+    color: #9a1d45;
+  }
+  .filters {
+    margin: 10px 0 6px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+  .filters select {
+    min-width: 340px;
+    max-width: 100%;
+    padding: 8px;
+    border: 1px solid #cfd8e8;
+    border-radius: 8px;
+    background: #fff;
+  }
+  .filters button,
+  .filters a {
+    border: 0;
+    border-radius: 8px;
+    background: #0a66ff;
+    color: #fff;
+    text-decoration: none;
+    padding: 8px 12px;
+    font-weight: 700;
+    font-size: 13px;
+    display: inline-block;
+  }
+  .filters a {
+    background: #5d6e89;
   }
 </style>
 {% endblock %}
@@ -108,6 +210,24 @@
   <div class="card">
     <h2>Σύνολα που στάλθηκαν στο Data.gov</h2>
     <p class="muted">Εμφάνιση καταγραφών από τοπική βάση (`workflow_logs`) για επιτυχημένες δημιουργίες συνόλων.</p>
+    {% if error %}
+    <div class="error-box">{{ error }}</div>
+    {% endif %}
+    {% if success %}
+    <div class="success-box">{{ success }}</div>
+    {% endif %}
+    {% if is_superadmin %}
+    <form class="filters" method="get" action="/datasets-history">
+      <select name="owner_org">
+        <option value="">Όλες οι Διευθύνσεις/Αυτοτελή</option>
+        {% for opt in service_units %}
+        <option value="{{ opt.value }}" {% if owner_org_filter == opt.value %}selected{% endif %}>{{ opt.label }}</option>
+        {% endfor %}
+      </select>
+      <button type="submit">Φίλτρο</button>
+      <a href="/datasets-history">Καθαρισμός</a>
+    </form>
+    {% endif %}
 
     {% if datasets %}
     <div class="table-wrap">
@@ -117,7 +237,7 @@
             <th>Ημερομηνία</th>
             <th>Slug</th>
             <th>Τίτλος</th>
-            <th>Package ID</th>
+            <th class="package-id-cell">Package ID</th>
             <th>Αρχείο</th>
             <th>Σύνδεσμος</th>
             <th>Ενέργειες</th>
@@ -128,8 +248,27 @@
           <tr>
             <td>{{ ds.created_at.strftime("%Y-%m-%d") if ds.created_at else "-" }}</td>
             <td>{{ ds.dataset_slug or "-" }}</td>
-            <td>{{ ds.dataset_title or "-" }}</td>
-            <td>{{ ds.package_id or "-" }}</td>
+            <td>
+              {{ ds.dataset_title or "-" }}
+              {% if ds.saved_status == "ready" %}
+              <span class="status-badge status-ready">Έτοιμο</span>
+              {% elif ds.saved_status == "has_errors" %}
+              <span class="status-badge status-errors">Με σφάλματα</span>
+              {% endif %}
+            </td>
+            <td class="package-id-cell">
+              {% if ds.package_id %}
+              <button
+                type="button"
+                class="copy-id-btn"
+                data-package-id="{{ ds.package_id }}"
+                title="Αντιγραφή Package ID"
+                aria-label="Αντιγραφή Package ID"
+              >i</button>
+              {% else %}
+              -
+              {% endif %}
+            </td>
             <td>
               {% if ds.file_url and ds.source_filename %}
               <a class="file-link" href="{{ ds.file_url }}">{{ ds.source_filename }}</a>
@@ -149,10 +288,21 @@
                 {% if ds.add_url %}
                 <a class="icon-action-btn" href="{{ ds.add_url }}" title="Προσθήκη νέου πόρου" aria-label="Προσθήκη νέου πόρου">+</a>
                 {% endif %}
-                {% if ds.index_url %}
+                {% if is_superadmin and ds.index_url %}
                 <a class="icon-action-btn" href="{{ ds.index_url }}" title="Ενημέρωση υπάρχοντος πόρου" aria-label="Ενημέρωση υπάρχοντος πόρου">✎</a>
                 {% endif %}
-                {% if not ds.add_url and not ds.index_url %}
+                {% if is_superadmin and ds.saved_edit_url %}
+                <a class="icon-action-btn" href="{{ ds.saved_edit_url }}" title="Επεξεργασία αποθηκευμένου" aria-label="Επεξεργασία αποθηκευμένου">✎</a>
+                {% endif %}
+                {% if ds.saved_edit_url %}
+                <form action="/datasets-history/saved/{{ ds.id }}/delete" method="post" onsubmit="return confirm('Να διαγραφεί το αποθηκευμένο αρχείο;');" style="display:inline;">
+                  <button type="submit" class="icon-action-btn icon-danger" title="Διαγραφή αποθηκευμένου" aria-label="Διαγραφή αποθηκευμένου">🗑</button>
+                </form>
+                {% endif %}
+                {% if is_superadmin and not ds.add_url and not ds.index_url %}
+                {% if not ds.saved_edit_url %}-{% endif %}
+                {% endif %}
+                {% if not is_superadmin and not ds.add_url %}
                 -
                 {% endif %}
               </span>
@@ -167,4 +317,30 @@
     {% endif %}
   </div>
 </div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  async function copyPackageId(btn) {
+    const value = btn.getAttribute("data-package-id") || "";
+    if (!value) return;
+    try {
+      await navigator.clipboard.writeText(value);
+      btn.classList.add("copied");
+      btn.textContent = "✓";
+      btn.title = "Αντιγράφηκε";
+      setTimeout(() => {
+        btn.classList.remove("copied");
+        btn.textContent = "i";
+        btn.title = "Αντιγραφή Package ID";
+      }, 1200);
+    } catch (_) {
+      btn.title = "Αποτυχία αντιγραφής";
+    }
+  }
+
+  document.querySelectorAll(".copy-id-btn").forEach((btn) => {
+    btn.addEventListener("click", () => copyPackageId(btn));
+  });
+</script>
 {% endblock %}

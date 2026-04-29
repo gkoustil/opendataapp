@@ -1,0 +1,120 @@
+{% extends "base.html" %}
+
+{% block title %}Εγγραφή | Εφαρμογή Ανοιχτών Δεδομένων{% endblock %}
+
+{% block styles %}
+<style>
+  .wrap {
+    max-width: 900px;
+    margin: 24px auto;
+    padding: 0 16px;
+  }
+  .card {
+    background: #fff;
+    border: 1px solid #d8dfeb;
+    border-radius: 12px;
+    padding: 16px;
+  }
+  h2 {
+    margin: 0 0 10px;
+    color: #142544;
+  }
+  .grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px 14px;
+  }
+  label {
+    display: block;
+    margin: 8px 0 6px;
+    font-size: 14px;
+    color: #1f2d45;
+  }
+  input[type="text"],
+  select {
+    width: 100%;
+    padding: 10px;
+    border: 1px solid #cfd8e8;
+    border-radius: 8px;
+    font-size: 14px;
+    box-sizing: border-box;
+  }
+  .btn {
+    margin-top: 14px;
+    border: 0;
+    border-radius: 8px;
+    background: #0a66ff;
+    color: #fff;
+    padding: 10px 14px;
+    font-weight: 700;
+    cursor: pointer;
+  }
+  .btn:hover {
+    background: #0049c8;
+  }
+  .error-box,
+  .success-box {
+    margin: 0 0 12px;
+    padding: 8px 10px;
+    border-radius: 8px;
+    font-size: 13px;
+  }
+  .error-box {
+    border: 1px solid #efbfd0;
+    background: #fff2f7;
+    color: #9a1d45;
+  }
+  .success-box {
+    border: 1px solid #b4dfbe;
+    background: #edfdf1;
+    color: #166433;
+  }
+  @media (max-width: 760px) {
+    .grid {
+      grid-template-columns: 1fr;
+    }
+  }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="wrap">
+  <section class="card">
+    <h2>Αίτημα Εγγραφής</h2>
+
+    {% if error %}
+    <div class="error-box">{{ error }}</div>
+    {% endif %}
+    {% if success %}
+    <div class="success-box">{{ success }}</div>
+    {% endif %}
+
+    <form action="/signup" method="post">
+      <div class="grid">
+        <div>
+          <label for="email">Email</label>
+          <input id="email" name="email" type="text" required />
+        </div>
+        <div>
+          <label for="first_name">Όνομα</label>
+          <input id="first_name" name="first_name" type="text" required />
+        </div>
+        <div>
+          <label for="last_name">Επώνυμο</label>
+          <input id="last_name" name="last_name" type="text" required />
+        </div>
+        <div>
+          <label for="owner_org">Διεύθυνση/Αυτοτελές</label>
+          <select id="owner_org" name="owner_org" required>
+            <option value="" selected>Επιλέξτε Διεύθυνση/Αυτοτελές</option>
+            {% for opt in service_units %}
+            <option value="{{ opt.value }}">{{ opt.label }}</option>
+            {% endfor %}
+          </select>
+        </div>
+      </div>
+      <button type="submit" class="btn">Υποβολή αιτήματος</button>
+    </form>
+  </section>
+</div>
+{% endblock %}

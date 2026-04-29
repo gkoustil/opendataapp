@@ -29,6 +29,26 @@
       padding: 18px;
       margin-bottom: 14px;
     }
+    .card-head {
+      display: flex;
+      justify-content: flex-end;
+      margin-bottom: 8px;
+    }
+    .back-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      border-radius: 8px;
+      padding: 8px 12px;
+      font-weight: 700;
+      text-decoration: none;
+      background: #5d6e89;
+      color: #fff;
+      border: 0;
+    }
+    .back-btn:hover {
+      background: #4f6079;
+    }
     h1 { margin: 0 0 6px; font-size: 24px; }
     p { margin: 0; color: var(--muted); }
     .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
@@ -167,6 +187,92 @@
       font-weight: 700;
       line-height: 1;
     }
+    .saved-file-field {
+      margin-top: 10px;
+      padding: 10px;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: #eef1f5;
+      color: #5f6d82;
+      font-size: 14px;
+    }
+    .saved-file-row {
+      margin-top: 10px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .saved-file-row.hidden {
+      display: none;
+    }
+    .saved-file-row .saved-file-field {
+      margin-top: 0;
+      flex: 1;
+      min-width: 260px;
+    }
+    .saved-file-delete-btn {
+      border: 1px solid #efbfd0;
+      background: #fff2f7;
+      color: #9a1d45;
+      border-radius: 8px;
+      padding: 10px 12px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .saved-file-delete-btn:hover {
+      background: #ffe7ef;
+      border-color: #e79bb3;
+    }
+    .field-error {
+      border-color: #d96a88 !important;
+      background: #fff1f5 !important;
+    }
+    .field-ok {
+      border-color: #69b47d !important;
+      background: #f0fbf3 !important;
+    }
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(13, 22, 41, 0.5);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 2000;
+      padding: 16px;
+    }
+    .modal-backdrop.open {
+      display: flex;
+    }
+    .modal {
+      width: 100%;
+      max-width: 520px;
+      background: #fff;
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      padding: 16px;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.18);
+    }
+    .modal h3 {
+      margin: 0 0 8px;
+      font-size: 20px;
+    }
+    .modal p {
+      margin: 0 0 14px;
+    }
+    .modal-actions {
+      display: flex;
+      gap: 8px;
+      justify-content: flex-end;
+      flex-wrap: wrap;
+    }
+    .btn-danger {
+      background: #b0143f;
+    }
+    .btn-danger:hover {
+      background: #8f1033;
+    }
     @media (max-width: 800px) { .grid { grid-template-columns: 1fr; } }
   
 </style>
@@ -175,6 +281,9 @@
 {% block content %}
   <div class="wrap">
     <div class="card">
+      <div class="card-head">
+        <a class="back-btn" href="/datasets-history">Επιστροφή</a>
+      </div>
       <div>
         <label for="service_unit">Διεύθυνση/Αυτοτελές</label>
         <select id="service_unit">
@@ -317,9 +426,14 @@
         <input id="file_update" type="file" accept=".csv,.xlsx,.xls,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel" />
       </div>
 
+      <div id="saved_file_row" class="saved-file-row hidden">
+        <div id="saved_file_hint" class="saved-file-field hidden"></div>
+        <button id="saved_file_delete_btn" type="button" class="saved-file-delete-btn hidden">Διαγραφή</button>
+      </div>
       <div class="row">
         <button id="validate_btn">Έλεγχος αρχείου</button>
         <button id="execute_btn" class="secondary">Εκτέλεση ροής</button>
+        <button id="save_btn" class="secondary hidden">Αποθήκευση</button>
         <span id="status" class="muted"></span>
       </div>
       <div id="error_panel" class="error-panel hidden">
@@ -341,14 +455,30 @@
       <pre id="output">Δεν υπάρχει αίτημα ακόμη.</pre>
     </div>
   </div>
+  <div id="save_error_modal" class="modal-backdrop" aria-hidden="true">
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="save_error_title">
+      <h3 id="save_error_title">Βρέθηκαν σφάλματα στο αρχείο</h3>
+      <p>Θέλετε να επιστρέψετε για διόρθωση ή να αποθηκεύσετε την κατάσταση με σφάλματα;</p>
+      <div class="modal-actions">
+        <button id="modal_fix_btn" type="button" class="secondary">Διόρθωση</button>
+        <button id="modal_save_anyway_btn" type="button" class="btn-danger">Αποθήκευση με σφάλματα</button>
+      </div>
+    </div>
+  </div>
 
   
 {% endblock %}
 
 {% block scripts %}
 <script>
+    const IS_SUPERADMIN = {{ (request.session.get("is_superadmin") or False)|tojson }};
+    const LOCKED_SERVICE_UNIT = {{ (locked_service_unit or "")|tojson }};
+    const LOCK_SERVICE_UNIT_SELECTION = {{ (lock_service_unit_selection or False)|tojson }};
     const FILE_ACCEPT = ".csv,.xlsx,.xls,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel";
     const queryParams = new URLSearchParams(window.location.search);
+    let savedLogId = (queryParams.get("saved_log_id") || "").trim();
+    let savedSourceFilename = (queryParams.get("saved_source_filename") || "").trim();
+    let savedStatus = (queryParams.get("saved_status") || "").trim().toLowerCase();
 
     const output = document.getElementById("output");
     const statusEl = document.getElementById("status");
@@ -371,13 +501,39 @@
     const resourceIdEl = document.getElementById("resource_id");
     const validateBtnEl = document.getElementById("validate_btn");
     const executeBtnEl = document.getElementById("execute_btn");
+    const saveBtnEl = document.getElementById("save_btn");
     const previewCardEl = document.getElementById("preview_card");
     const responseCardEl = document.getElementById("response_card");
-    const FORCE_CREATE_MODE = true;
+    const savedFileRowEl = document.getElementById("saved_file_row");
+    const savedFileHintEl = document.getElementById("saved_file_hint");
+    const savedFileDeleteBtnEl = document.getElementById("saved_file_delete_btn");
+    const saveErrorModalEl = document.getElementById("save_error_modal");
+    const modalFixBtnEl = document.getElementById("modal_fix_btn");
+    const modalSaveAnywayBtnEl = document.getElementById("modal_save_anyway_btn");
+    const FORCE_CREATE_MODE = !IS_SUPERADMIN && !queryParams.get("workflow_mode");
+    let lastValidationDone = false;
+    let lastValidationHasErrors = false;
 
     function setStatus(text, isError) {
       statusEl.textContent = text || "";
       statusEl.className = isError ? "error" : "muted";
+    }
+
+    function setValidationState(done, hasErrors) {
+      lastValidationDone = !!done;
+      lastValidationHasErrors = !!hasErrors;
+    }
+
+    function setFieldValidationVisual(state) {
+      const fields = [savedFileHintEl].filter(Boolean);
+      fields.forEach((el) => {
+        el.classList.remove("field-error", "field-ok");
+        if (state === "error") {
+          el.classList.add("field-error");
+        } else if (state === "ok") {
+          el.classList.add("field-ok");
+        }
+      });
     }
 
     function clearErrorDetails() {
@@ -424,7 +580,6 @@
 
     function applyQueryDefaults() {
       const fieldIds = [
-        "service_unit",
         "dataset_slug",
         "owner_org",
         "applicable_legislation",
@@ -440,6 +595,10 @@
         "resource_id",
         "resource_name_update",
       ];
+
+      if (!LOCK_SERVICE_UNIT_SELECTION) {
+        fieldIds.unshift("service_unit");
+      }
 
       for (const id of fieldIds) {
         if (!queryParams.has(id)) {
@@ -461,6 +620,75 @@
       if (requestedMode && [...modeEl.options].some((opt) => opt.value === requestedMode)) {
         modeEl.value = requestedMode;
       }
+    }
+
+    function applyServiceUnitLock() {
+      if (!LOCK_SERVICE_UNIT_SELECTION) {
+        return;
+      }
+      const locked = (LOCKED_SERVICE_UNIT || "").trim();
+      if (!locked) {
+        return;
+      }
+      const existing = [...serviceUnitEl.options].find((opt) => opt.value === locked);
+      if (!existing) {
+        const option = document.createElement("option");
+        option.value = locked;
+        option.textContent = locked;
+        serviceUnitEl.appendChild(option);
+      }
+      serviceUnitEl.value = locked;
+      serviceUnitEl.disabled = true;
+    }
+
+    function applySavedFileHint() {
+      if (!savedFileHintEl) {
+        return;
+      }
+      if (!savedLogId || !savedSourceFilename) {
+        if (savedFileRowEl) {
+          savedFileRowEl.classList.add("hidden");
+        }
+        savedFileHintEl.classList.add("hidden");
+        savedFileHintEl.textContent = "";
+        if (savedFileDeleteBtnEl) {
+          savedFileDeleteBtnEl.classList.add("hidden");
+        }
+        return;
+      }
+      if (savedFileRowEl) {
+        savedFileRowEl.classList.remove("hidden");
+      }
+      savedFileHintEl.textContent = savedSourceFilename;
+      savedFileHintEl.classList.remove("hidden");
+      if (savedFileDeleteBtnEl) {
+        savedFileDeleteBtnEl.classList.remove("hidden");
+      }
+    }
+
+    function applyInitialSavedStatusVisual() {
+      if (!savedLogId) {
+        return;
+      }
+      if (savedStatus === "ready") {
+        setFieldValidationVisual("ok");
+      } else if (savedStatus === "has_errors") {
+        setFieldValidationVisual("error");
+      }
+    }
+
+    function clearSavedEntryState() {
+      savedLogId = "";
+      savedSourceFilename = "";
+      savedStatus = "";
+      queryParams.delete("saved_log_id");
+      queryParams.delete("saved_source_filename");
+      queryParams.delete("saved_status");
+      const nextUrl = `${window.location.pathname}${queryParams.toString() ? `?${queryParams.toString()}` : ""}`;
+      window.history.replaceState({}, "", nextUrl);
+      applySavedFileHint();
+      setFieldValidationVisual(null);
+      setValidationState(false, false);
     }
 
     function isTruthyQueryParam(name) {
@@ -725,6 +953,46 @@
       }
     }
 
+    function requireNonEmptyField(id, label, errors) {
+      const el = document.getElementById(id);
+      const value = el ? String(el.value || "").trim() : "";
+      if (!value) {
+        errors.push(`${label} είναι υποχρεωτικό.`);
+      }
+    }
+
+    function validateRequiredFieldsForCurrentMode() {
+      const errors = [];
+      requireNonEmptyField("service_unit", "Διεύθυνση/Αυτοτελές", errors);
+
+      if (modeEl.value === "create") {
+        requireNonEmptyField("dataset_slug", "Slug συνόλου δεδομένων", errors);
+        requireNonEmptyField("owner_org", "ID/slug οργανισμού ιδιοκτήτη", errors);
+        requireNonEmptyField("applicable_legislation", "Εφαρμοστέα Νομοθεσία", errors);
+        requireNonEmptyField("title_el", "Τίτλος (Ελληνικά)", errors);
+        requireNonEmptyField("title_en", "Τίτλος (Αγγλικά)", errors);
+        requireNonEmptyField("resource_name_create", "Όνομα πόρου", errors);
+        requireNonEmptyField("dataset_type", "Τύπος δεδομένων", errors);
+        requireNonEmptyField("license_id", "ID άδειας", errors);
+        requireNonEmptyField("notes_el", "Περιγραφή (Ελληνικά)", errors);
+        requireNonEmptyField("notes_en", "Περιγραφή (Αγγλικά)", errors);
+      } else if (modeEl.value === "add") {
+        requireNonEmptyField("package_id_add", "Package ID", errors);
+        requireNonEmptyField("resource_name_add", "Όνομα νέου πόρου", errors);
+      } else if (modeEl.value === "update") {
+        requireNonEmptyField("package_id", "Package ID", errors);
+        requireNonEmptyField("resource_id", "ID πόρου", errors);
+        requireNonEmptyField("resource_name_update", "Όνομα πόρου", errors);
+      }
+
+      if (errors.length > 0) {
+        showErrorDetails(errors.map((msg) => ({ file: "", message: msg })));
+        setStatus(errors[0], true);
+        return false;
+      }
+      return true;
+    }
+
     async function validateSingleFile(file) {
       const form = new FormData();
       form.append("file", file);
@@ -733,13 +1001,59 @@
       return { ok: res.ok, json };
     }
 
+    async function validateSavedFile(logId) {
+      const form = new FormData();
+      form.append("log_id", String(logId));
+      const res = await fetch("/validate-saved-file", { method: "POST", body: form });
+      const json = await res.json();
+      return { ok: res.ok, json };
+    }
+
     async function doValidate() {
       try {
+        if (!validateRequiredFieldsForCurrentMode()) {
+          return;
+        }
+        setValidationState(false, false);
+        setFieldValidationVisual(null);
         setStatus("Γίνεται έλεγχος...", false);
         const mode = modeEl.value;
 
         if (mode === "create") {
           const files = getCreateFiles();
+          if (files.length === 0 && savedLogId) {
+            const result = await validateSavedFile(savedLogId);
+            output.textContent = JSON.stringify(
+              {
+                mode: "create_saved_file",
+                log_id: Number(savedLogId),
+                source_filename: savedSourceFilename || (result.json && result.json.source_filename) || "",
+                validation: result.json,
+              },
+              null,
+              2
+            );
+            if (result.ok) {
+              const pseudoFile = { name: savedSourceFilename || "saved-file", size: 0 };
+              renderCleanedPreview(pseudoFile, result.json, "Από αποθηκευμένο αρχείο");
+              clearErrorDetails();
+              setStatus("Ο έλεγχος ολοκληρώθηκε για αποθηκευμένο αρχείο.", false);
+              setValidationState(true, false);
+              setFieldValidationVisual("ok");
+            } else {
+              const detail = result && result.json && result.json.detail ? String(result.json.detail) : "Άγνωστο σφάλμα.";
+              if ((result.json && result.json.detail === "Saved file not found.") || (detail || "").includes("not found")) {
+                clearSavedEntryState();
+                setStatus("Το αποθηκευμένο αρχείο δεν υπάρχει πλέον.", true);
+                return;
+              }
+              showErrorDetails([{ file: savedSourceFilename || "saved-file", message: detail }]);
+              setStatus("Ο έλεγχος απέτυχε.", true);
+              setValidationState(true, true);
+              setFieldValidationVisual("error");
+            }
+            return;
+          }
           if (files.length === 0) {
             throw new Error("Επιλέξτε πρώτα τουλάχιστον ένα αρχείο CSV ή Excel.");
           }
@@ -804,6 +1118,8 @@
             clearErrorDetails();
           }
           setStatus(hasErrors ? errorMessage : "Ο έλεγχος ολοκληρώθηκε για όλα τα αρχεία.", hasErrors);
+          setValidationState(true, hasErrors);
+          setFieldValidationVisual(hasErrors ? "error" : "ok");
           return;
         }
 
@@ -830,8 +1146,101 @@
           ]);
         }
         setStatus(result.ok ? "Ο έλεγχος ολοκληρώθηκε." : updateErrorMessage, !result.ok);
+        setValidationState(true, !result.ok);
+        setFieldValidationVisual(result.ok ? "ok" : "error");
       } catch (err) {
         showErrorDetails([{ file: "", message: err.message }]);
+        setStatus(err.message, true);
+        setValidationState(false, false);
+        setFieldValidationVisual("error");
+      }
+    }
+
+    function getPrimaryCreateFileForSave() {
+      const files = getCreateFiles();
+      if (files.length === 0) {
+        if (savedLogId) {
+          return null;
+        }
+        throw new Error("Επιλέξτε πρώτα τουλάχιστον ένα αρχείο CSV ή Excel.");
+      }
+      return files[0];
+    }
+
+    function closeSaveErrorModal() {
+      saveErrorModalEl.classList.remove("open");
+      saveErrorModalEl.setAttribute("aria-hidden", "true");
+    }
+
+    function openSaveErrorModal() {
+      saveErrorModalEl.classList.add("open");
+      saveErrorModalEl.setAttribute("aria-hidden", "false");
+    }
+
+    async function saveUserFileStatus(status, decisionNote) {
+      const file = getPrimaryCreateFileForSave();
+      const form = new FormData();
+      if (file) {
+        form.append("file", file);
+      }
+      form.append("status", status);
+      form.append("decision_note", decisionNote || "");
+      form.append("dataset_slug", document.getElementById("dataset_slug").value || "");
+      form.append("title_el", document.getElementById("title_el").value || "");
+      form.append("title_en", document.getElementById("title_en").value || "");
+      form.append("notes_el", document.getElementById("notes_el").value || "");
+      form.append("notes_en", document.getElementById("notes_en").value || "");
+      form.append("dataset_type", document.getElementById("dataset_type").value || "");
+      form.append("license_id", document.getElementById("license_id").value || "");
+      form.append("applicable_legislation", document.getElementById("applicable_legislation").value || "");
+      form.append("saved_log_id", savedLogId || "");
+      const res = await fetch("/save-user-file-status", { method: "POST", body: form });
+      const json = await res.json();
+      output.textContent = JSON.stringify(json, null, 2);
+      if (!res.ok) {
+        const detail = json && json.detail ? String(json.detail) : "Αποτυχία αποθήκευσης.";
+        setStatus(detail, true);
+        return;
+      }
+      if (status === "ready") {
+        window.location.href = "/datasets-history?success=" + encodeURIComponent("Αποθηκεύτηκε: το αρχείο είναι έτοιμο.");
+      } else {
+        window.location.href = "/datasets-history?success=" + encodeURIComponent("Αποθηκεύτηκε: το αρχείο καταγράφηκε με σφάλματα.");
+      }
+    }
+
+    async function handleUserSaveClick() {
+      try {
+        if (!validateRequiredFieldsForCurrentMode()) {
+          return;
+        }
+        if (!lastValidationDone) {
+          throw new Error("Εκτελέστε πρώτα «Έλεγχος αρχείου» πριν την αποθήκευση.");
+        }
+        if (lastValidationHasErrors) {
+          openSaveErrorModal();
+          return;
+        }
+        await saveUserFileStatus("ready", "validated_without_errors");
+      } catch (err) {
+        setStatus(err.message, true);
+      }
+    }
+
+    async function handleAdminSaveClick() {
+      try {
+        if (!validateRequiredFieldsForCurrentMode()) {
+          return;
+        }
+        if (!lastValidationDone) {
+          throw new Error("Εκτελέστε πρώτα «Έλεγχος αρχείου» πριν την αποθήκευση.");
+        }
+        if (lastValidationHasErrors) {
+          openSaveErrorModal();
+          return;
+        }
+        await saveUserFileStatus("ready", "admin_saved_without_errors");
+      } catch (err) {
         setStatus(err.message, true);
       }
     }
@@ -983,6 +1392,9 @@
 
     async function executeWorkflow() {
       try {
+        if (!validateRequiredFieldsForCurrentMode()) {
+          return;
+        }
         setStatus("Εκτελείται η ροή...", false);
         if (modeEl.value === "create") {
           await executeCreateBatch();
@@ -1008,8 +1420,63 @@
     addFileInputEl.addEventListener("change", refreshPreviewFromMode);
     updateFileInputEl.addEventListener("change", refreshPreviewFromMode);
     validateBtnEl.addEventListener("click", doValidate);
-    executeBtnEl.addEventListener("click", executeWorkflow);
+    executeBtnEl.addEventListener("click", () => {
+      if (IS_SUPERADMIN) {
+        executeWorkflow();
+      } else {
+        handleUserSaveClick();
+      }
+    });
+    if (saveBtnEl) {
+      saveBtnEl.addEventListener("click", () => {
+        if (IS_SUPERADMIN) {
+          handleAdminSaveClick();
+        } else {
+          handleUserSaveClick();
+        }
+      });
+    }
     resourceIdEl.addEventListener("input", syncUpdateActionAvailability);
+    modalFixBtnEl.addEventListener("click", closeSaveErrorModal);
+    modalSaveAnywayBtnEl.addEventListener("click", async () => {
+      closeSaveErrorModal();
+      await saveUserFileStatus("has_errors", "saved_anyway_with_errors");
+    });
+    saveErrorModalEl.addEventListener("click", (event) => {
+      if (event.target === saveErrorModalEl) {
+        closeSaveErrorModal();
+      }
+    });
+    if (savedFileDeleteBtnEl) {
+      savedFileDeleteBtnEl.addEventListener("click", async () => {
+        if (!savedLogId) {
+          return;
+        }
+        if (!confirm("Να διαγραφεί το αποθηκευμένο αρχείο;")) {
+          return;
+        }
+        try {
+          const res = await fetch(`/api/datasets-history/saved/${encodeURIComponent(savedLogId)}/delete`, {
+            method: "POST",
+          });
+          const json = await res.json();
+          if (!res.ok) {
+            const detail = json && json.detail ? String(json.detail) : "Αποτυχία διαγραφής.";
+            if (res.status === 404 || detail.toLowerCase().includes("not found")) {
+              clearSavedEntryState();
+              setStatus("Το αποθηκευμένο αρχείο δεν υπάρχει πλέον.", true);
+              return;
+            }
+            setStatus(detail, true);
+            return;
+          }
+          clearSavedEntryState();
+          setStatus("Το αποθηκευμένο αρχείο διαγράφηκε.", false);
+        } catch (_err) {
+          setStatus("Αποτυχία διαγραφής.", true);
+        }
+      });
+    }
     errorListEl.addEventListener("click", async (event) => {
       const target = event.target;
       if (!(target instanceof HTMLElement)) {
@@ -1036,6 +1503,14 @@
 
     createFileUploadsEl.appendChild(buildCreateUploadRow());
     ensureCreateTrailingRow();
+    if (!IS_SUPERADMIN) {
+      executeBtnEl.textContent = "Αποθήκευση";
+    } else if (saveBtnEl) {
+      saveBtnEl.classList.remove("hidden");
+    }
+    applyServiceUnitLock();
+    applySavedFileHint();
+    applyInitialSavedStatusVisual();
     applyQueryDefaults();
     applyQueryLocks();
     loadLicenseOptions();

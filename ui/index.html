@@ -66,12 +66,24 @@
   .btn-secondary:hover {
     background: #eef5ff;
   }
+  .success-box {
+    margin: 0 0 12px;
+    padding: 8px 10px;
+    border: 1px solid #b4dfbe;
+    background: #edfdf1;
+    border-radius: 8px;
+    color: #166433;
+    font-size: 14px;
+  }
 </style>
 {% endblock %}
 
 {% block content %}
 <div class="home-wrap">
   <section class="hero">
+    {% if success %}
+    <div class="success-box">{{ success }}</div>
+    {% endif %}
     <h2>Καλώς ήρθατε στην Πλατφόρμα Ανοιχτών Δεδομένων</h2>
     <p>
       Η εφαρμογή υποστηρίζει τις υπηρεσίες του Δήμου Θέρμης στη συλλογή, τον έλεγχο ποιότητας,

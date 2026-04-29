@@ -11,61 +11,114 @@
       background: linear-gradient(160deg, #f8faff 0%, #eef4ff 100%);
       color: #1b2535;
     }
-    .app-header {
+    .app-shell {
+      display: flex;
+      min-height: calc(100vh - 58px);
+    }
+    .app-topbar {
+      width: 100%;
+    }
+    .app-sidebar {
+      width: 280px;
       background: #0d1f3d;
       color: #fff;
-      border-bottom: 3px solid #0a66ff;
-      padding: 14px 18px;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 16px;
+      border-right: 3px solid #0a66ff;
+      padding: 16px 14px;
+      box-sizing: border-box;
+      flex-shrink: 0;
     }
-    .app-header h1 {
-      margin: 0;
-      font-size: 20px;
-      line-height: 1.3;
-      font-weight: 700;
+    .app-title {
+      margin: 0 0 16px;
+      font-size: 0;
+      line-height: 0;
+      color: #ffffff;
     }
     .app-nav {
       display: flex;
-      gap: 12px;
-      flex-wrap: wrap;
+      flex-direction: column;
+      gap: 8px;
     }
     .app-nav a {
       color: #d7e5ff;
       text-decoration: none;
-      font-size: 14px;
+      font-size: 18px;
       font-weight: 600;
+      padding: 6px 8px;
+      border-radius: 6px;
     }
     .app-nav a:hover {
       color: #ffffff;
-      text-decoration: underline;
+      background: rgba(255, 255, 255, 0.1);
+      text-decoration: none;
+    }
+    .app-content {
+      flex: 1;
+      min-width: 0;
+    }
+    .app-header {
+      background: #0d1f3d;
+      color: #fff;
+      border-bottom: 3px solid #2b7dff;
+      padding: 12px 18px;
+      display: flex;
+      align-items: center;
+      min-height: 58px;
+      box-sizing: border-box;
+    }
+    .app-header h1 {
+      margin: 0;
+      font-size: 28px;
+      line-height: 1.3;
+      font-weight: 700;
     }
     @media (max-width: 860px) {
-      .app-header {
-        align-items: flex-start;
+      .app-shell {
         flex-direction: column;
+        min-height: auto;
+      }
+      .app-sidebar {
+        width: 100%;
+        border-right: 0;
+        border-bottom: 3px solid #0a66ff;
+      }
+      .app-title {
+        font-size: 0;
       }
     }
   </style>
   {% block styles %}{% endblock %}
 </head>
 <body>
-  <header class="app-header">
-    <h1>Εφαρμογή Συλλογής και Διαχείρισης Ανοιχτών Δεδομένων Δήμου Θέρμης</h1>
-    <nav class="app-nav">
-      <a href="/">Αρχική</a>
-      <a href="/datasets">Δημιουργία/Αποστολή</a>
-      <a href="/datasets-history">Σταλμένα Σύνολα</a>
-      {% if request.session.get("username") %}
-      <a href="/logout">Αποσύνδεση</a>
-      {% else %}
-      <a href="/login">Σύνδεση</a>
-      {% endif %}
-    </nav>
-  </header>
-  {% block content %}{% endblock %}
+  <div class="app-topbar">
+    <header class="app-header">
+      <h1>Εφαρμογή Συλλογής και Διαχείρισης Ανοιχτών Δεδομένων Δήμου Θέρμης</h1>
+    </header>
+  </div>
+  <div class="app-shell">
+    <aside class="app-sidebar">
+      <h1 class="app-title">Εφαρμογή Συλλογής και Διαχείρισης Ανοιχτών Δεδομένων Δήμου Θέρμης</h1>
+      <nav class="app-nav">
+        <a href="/">Αρχική</a>
+        {% if request.session.get("username") %}
+        <a href="/datasets">Δημιουργία/Αποστολή</a>
+        <a href="/datasets-history">Τα σύνολα μου</a>
+        <a href="/change-password">Αλλαγή Κωδικού</a>
+        {% endif %}
+        {% if request.session.get("is_superadmin") %}
+        <a href="/admin/users">Χρήστες</a>
+        {% endif %}
+        {% if request.session.get("username") %}
+        <a href="/logout">Αποσύνδεση</a>
+        {% else %}
+        <a href="/login">Σύνδεση</a>
+        <a href="/signup">Εγγραφή</a>
+        {% endif %}
+      </nav>
+    </aside>
+    <main class="app-content">
+      {% block content %}{% endblock %}
+    </main>
+  </div>
   {% block scripts %}{% endblock %}
 </body>
 </html>
