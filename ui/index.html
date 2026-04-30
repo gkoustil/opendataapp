@@ -95,8 +95,15 @@
       <li>Ιστορικό αποστολών και παρακολούθηση ενεργειών.</li>
     </ul>
     <div class="actions">
-      <a class="btn btn-primary" href="/login">Εγγραφή</a>
+      {% if request.session.get("username") %}
+      <a class="btn btn-primary" href="/datasets">Δημιουργία νέου συνόλου</a>
+      <a class="btn btn-secondary" href="/datasets-history">Τα σύνολά μου</a>
+      <a class="btn btn-secondary" href="/guidelines">Οδηγίες</a>
+      {% else %}
+      <a class="btn btn-primary" href="/signup">Εγγραφή</a>
       <a class="btn btn-secondary" href="/login">Σύνδεση</a>
+      <a class="btn btn-secondary" href="/guidelines">Οδηγίες</a>
+      {% endif %}
     </div>
   </section>
 </div>

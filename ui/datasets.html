@@ -149,6 +149,16 @@
       border-radius: 8px;
       padding: 10px;
     }
+    .warn-panel {
+      margin-top: 10px;
+      border: 1px solid #f2d08e;
+      background: #fff7e8;
+      border-radius: 8px;
+      padding: 10px;
+      color: #8a5a00;
+      font-size: 13px;
+      line-height: 1.45;
+    }
     .error-panel strong { color: #a31540; }
     .error-list {
       margin: 8px 0 0;
@@ -195,6 +205,15 @@
       background: #eef1f5;
       color: #5f6d82;
       font-size: 14px;
+    }
+    .saved-file-field a {
+      color: inherit;
+      text-decoration: none;
+      border-bottom: 1px dashed #8c9bb3;
+    }
+    .saved-file-field a:hover {
+      color: #0a66ff;
+      border-bottom-color: #0a66ff;
     }
     .saved-file-row {
       margin-top: 10px;
@@ -330,8 +349,7 @@
             <input id="dataset_slug" type="text" value="dataset-20260420-a" />
           </div>
           <div>
-            <label for="owner_org">ID/slug οργανισμού ιδιοκτήτη (υποχρεωτικό)</label>
-            <input id="owner_org" type="text" value="thermi-2026" readonly />
+            <input id="owner_org" type="hidden" value="thermi-2026" />
           </div>
           <div>
             <label for="applicable_legislation">Εφαρμοστέα Νομοθεσία</label>
@@ -403,7 +421,7 @@
           </div>
         </div>
         <label for="file_add">Αρχείο δεδομένων (CSV ή Excel)</label>
-        <input id="file_add" type="file" accept=".csv,.xlsx,.xls,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel" />
+        <input id="file_add" type="file" accept=".csv,.xlsx,.xls,.pdf,.png,.jpg,.jpeg,.xml,.zip,.json,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel,application/pdf,image/png,image/jpeg,application/xml,text/xml,application/zip,application/json" />
       </div>
 
       <div id="update_fields" class="hidden">
@@ -423,7 +441,7 @@
           </div>
         </div>
         <label for="file_update">Αρχείο δεδομένων (CSV ή Excel)</label>
-        <input id="file_update" type="file" accept=".csv,.xlsx,.xls,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel" />
+        <input id="file_update" type="file" accept=".csv,.xlsx,.xls,.pdf,.png,.jpg,.jpeg,.xml,.zip,.json,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel,application/pdf,image/png,image/jpeg,application/xml,text/xml,application/zip,application/json" />
       </div>
 
       <div id="saved_file_row" class="saved-file-row hidden">
@@ -439,6 +457,10 @@
       <div id="error_panel" class="error-panel hidden">
         <strong>Λεπτομέρειες σφάλματος</strong>
         <ul id="error_list" class="error-list"></ul>
+      </div>
+      <div id="low_readability_warning" class="warn-panel hidden">
+        Χαμηλή αναγνωσιμότητα μηχανής: για αρχεία PDF/εικόνας (PNG/JPG) προτείνεται δομημένο αρχείο
+        (CSV/Excel/JSON/XML) για καλύτερη επαναχρησιμοποίηση στο Data.gov.
       </div>
       </div>
     </div>
@@ -474,7 +496,7 @@
     const IS_SUPERADMIN = {{ (request.session.get("is_superadmin") or False)|tojson }};
     const LOCKED_SERVICE_UNIT = {{ (locked_service_unit or "")|tojson }};
     const LOCK_SERVICE_UNIT_SELECTION = {{ (lock_service_unit_selection or False)|tojson }};
-    const FILE_ACCEPT = ".csv,.xlsx,.xls,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel";
+    const FILE_ACCEPT = ".csv,.xlsx,.xls,.pdf,.png,.jpg,.jpeg,.xml,.zip,.json,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel,application/pdf,image/png,image/jpeg,application/xml,text/xml,application/zip,application/json";
     const queryParams = new URLSearchParams(window.location.search);
     let savedLogId = (queryParams.get("saved_log_id") || "").trim();
     let savedSourceFilename = (queryParams.get("saved_source_filename") || "").trim();
@@ -497,6 +519,7 @@
     const filePreviewEl = document.getElementById("file_preview");
     const errorPanelEl = document.getElementById("error_panel");
     const errorListEl = document.getElementById("error_list");
+    const lowReadabilityWarningEl = document.getElementById("low_readability_warning");
     const resourceIdWarningEl = document.getElementById("resource_id_warning");
     const resourceIdEl = document.getElementById("resource_id");
     const validateBtnEl = document.getElementById("validate_btn");
@@ -541,6 +564,20 @@
       errorPanelEl.classList.add("hidden");
     }
 
+    function isLowMachineReadableFile(filename) {
+      const lowered = String(filename || "").toLowerCase().trim();
+      return lowered.endsWith(".pdf") || lowered.endsWith(".png") || lowered.endsWith(".jpg") || lowered.endsWith(".jpeg");
+    }
+
+    function updateLowReadabilityWarning(files) {
+      if (!lowReadabilityWarningEl) {
+        return;
+      }
+      const list = Array.isArray(files) ? files : [];
+      const show = list.some((file) => file && isLowMachineReadableFile(file.name));
+      lowReadabilityWarningEl.classList.toggle("hidden", !show);
+    }
+
     function formatFileSize(bytes) {
       if (!Number.isFinite(bytes) || bytes < 0) return "0 B";
       if (bytes < 1024) return `${bytes} B`;
@@ -581,7 +618,6 @@
     function applyQueryDefaults() {
       const fieldIds = [
         "dataset_slug",
-        "owner_org",
         "applicable_legislation",
         "title_el",
         "title_en",
@@ -659,7 +695,8 @@
       if (savedFileRowEl) {
         savedFileRowEl.classList.remove("hidden");
       }
-      savedFileHintEl.textContent = savedSourceFilename;
+      const fileUrl = `/datasets/file/${encodeURIComponent(savedLogId)}`;
+      savedFileHintEl.innerHTML = `<a href="${fileUrl}">${escapeHtml(savedSourceFilename)}</a>`;
       savedFileHintEl.classList.remove("hidden");
       if (savedFileDeleteBtnEl) {
         savedFileDeleteBtnEl.classList.remove("hidden");
@@ -677,11 +714,16 @@
       }
     }
 
-    function clearSavedEntryState() {
-      savedLogId = "";
+    function clearSavedEntryState(options = {}) {
+      const keepLogId = !!options.keepLogId;
+      if (!keepLogId) {
+        savedLogId = "";
+      }
       savedSourceFilename = "";
       savedStatus = "";
-      queryParams.delete("saved_log_id");
+      if (!keepLogId) {
+        queryParams.delete("saved_log_id");
+      }
       queryParams.delete("saved_source_filename");
       queryParams.delete("saved_status");
       const nextUrl = `${window.location.pathname}${queryParams.toString() ? `?${queryParams.toString()}` : ""}`;
@@ -835,6 +877,7 @@
     async function refreshPreviewFromMode() {
       if (modeEl.value === "create") {
         const files = getCreateFiles();
+        updateLowReadabilityWarning(files);
         if (files.length === 0) {
           resetPreview();
           return;
@@ -844,6 +887,7 @@
       }
 
       if (modeEl.value === "add") {
+        updateLowReadabilityWarning(addFileInputEl.files ? [addFileInputEl.files[0]] : []);
         if (!addFileInputEl.files || addFileInputEl.files.length === 0) {
           resetPreview();
           return;
@@ -852,6 +896,7 @@
         return;
       }
 
+      updateLowReadabilityWarning(updateFileInputEl.files ? [updateFileInputEl.files[0]] : []);
       if (!updateFileInputEl.files || updateFileInputEl.files.length === 0) {
         resetPreview();
         return;
@@ -1043,8 +1088,8 @@
             } else {
               const detail = result && result.json && result.json.detail ? String(result.json.detail) : "Άγνωστο σφάλμα.";
               if ((result.json && result.json.detail === "Saved file not found.") || (detail || "").includes("not found")) {
-                clearSavedEntryState();
-                setStatus("Το αποθηκευμένο αρχείο δεν υπάρχει πλέον.", true);
+                clearSavedEntryState({ keepLogId: true });
+                setStatus("Το αποθηκευμένο αρχείο λείπει. Ανεβάστε νέο αρχείο και αποθηκεύστε.", true);
                 return;
               }
               showErrorDetails([{ file: savedSourceFilename || "saved-file", message: detail }]);
@@ -1286,10 +1331,14 @@
 
     async function runCreate(file, resourceName) {
       const form = new FormData();
+      const ownerOrgEl = document.getElementById("owner_org");
+      if (ownerOrgEl) {
+        ownerOrgEl.value = "thermi-2026";
+      }
       form.append("file", file);
       form.append("service_unit", document.getElementById("service_unit").value);
       form.append("dataset_slug", document.getElementById("dataset_slug").value);
-      form.append("owner_org", document.getElementById("owner_org").value);
+      form.append("owner_org", "thermi-2026");
       form.append("applicable_legislation", document.getElementById("applicable_legislation").value);
       form.append("title_el", document.getElementById("title_el").value);
       form.append("notes_el", document.getElementById("notes_el").value);
@@ -1319,8 +1368,25 @@
       return fetch("/update-existing-resource", { method: "POST", body: form });
     }
 
+    async function buildFileFromSavedEntry() {
+      if (!savedLogId) {
+        throw new Error("Δεν υπάρχει αποθηκευμένο αρχείο για χρήση.");
+      }
+      const res = await fetch(`/datasets/file/${encodeURIComponent(savedLogId)}`);
+      if (!res.ok) {
+        throw new Error("Δεν ήταν δυνατή η ανάκτηση του αποθηκευμένου αρχείου.");
+      }
+      const blob = await res.blob();
+      const filename = (savedSourceFilename || "saved-upload.bin").trim();
+      return new File([blob], filename, { type: blob.type || "application/octet-stream" });
+    }
+
     async function executeCreateBatch() {
-      const files = getCreateFiles();
+      let files = getCreateFiles();
+      if (files.length === 0 && savedLogId) {
+        const savedFile = await buildFileFromSavedEntry();
+        files = [savedFile];
+      }
       if (files.length === 0) {
         throw new Error("Επιλέξτε πρώτα τουλάχιστον ένα αρχείο CSV ή Excel.");
       }
@@ -1463,14 +1529,14 @@
           if (!res.ok) {
             const detail = json && json.detail ? String(json.detail) : "Αποτυχία διαγραφής.";
             if (res.status === 404 || detail.toLowerCase().includes("not found")) {
-              clearSavedEntryState();
-              setStatus("Το αποθηκευμένο αρχείο δεν υπάρχει πλέον.", true);
+              clearSavedEntryState({ keepLogId: true });
+              setStatus("Το αποθηκευμένο αρχείο λείπει. Ανεβάστε νέο αρχείο και αποθηκεύστε.", true);
               return;
             }
             setStatus(detail, true);
             return;
           }
-          clearSavedEntryState();
+          clearSavedEntryState({ keepLogId: true });
           setStatus("Το αποθηκευμένο αρχείο διαγράφηκε.", false);
         } catch (_err) {
           setStatus("Αποτυχία διαγραφής.", true);

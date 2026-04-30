@@ -83,10 +83,24 @@ def _tmp_dir() -> Path:
 
 def _require_supported_file(filename: str) -> None:
     lowered = filename.lower()
-    if not (lowered.endswith(".csv") or lowered.endswith(".xlsx") or lowered.endswith(".xls")):
+    allowed_ext = (
+        ".csv",
+        ".xlsx",
+        ".xls",
+        ".pdf",
+        ".png",
+        ".jpg",
+        ".jpeg",
+        ".xml",
+        ".zip",
+        ".json",
+    )
+    if not lowered.endswith(allowed_ext):
         raise HTTPException(
             status_code=400,
-            detail="Only CSV or Excel (.xlsx/.xls) upload is supported.",
+            detail=(
+                "Supported uploads: CSV, Excel (.xlsx/.xls), PDF, PNG/JPG, XML, ZIP, JSON."
+            ),
         )
 
 
@@ -266,6 +280,14 @@ def ui(request: Request) -> HTMLResponse:
         request=request,
         name="index.html",
         context={"success": request.query_params.get("success", "")},
+    )
+
+
+@app.get("/guidelines", response_class=HTMLResponse)
+def guidelines_page(request: Request) -> HTMLResponse:
+    return templates.TemplateResponse(
+        request=request,
+        name="guidelines.html",
     )
 
 
@@ -849,7 +871,7 @@ def datasets_form_page(request: Request) -> HTMLResponse:
                     "applicable_legislation",
                     str(saved_entry.get("saved_applicable_legislation") or ""),
                 )
-                set_if_missing("owner_org", str(saved_entry.get("owner_org") or ""))
+                set_if_missing("owner_org", "thermi-2026")
                 set_if_missing("service_unit", str(saved_entry.get("owner_org") or ""))
                 set_if_missing("saved_source_filename", str(saved_entry.get("source_filename") or ""))
                 set_if_missing("resource_name_create", Path(str(saved_entry.get("source_filename") or "")).stem)
@@ -1029,7 +1051,7 @@ def edit_saved_dataset(log_id: int, request: Request) -> RedirectResponse:
     add_if_value("dataset_type", entry.get("saved_dataset_type"))
     add_if_value("license_id", entry.get("saved_license_id"))
     add_if_value("applicable_legislation", entry.get("saved_applicable_legislation"))
-    add_if_value("owner_org", entry.get("owner_org"))
+    add_if_value("owner_org", "thermi-2026")
     add_if_value("service_unit", entry.get("owner_org"))
     add_if_value("saved_source_filename", entry.get("source_filename"))
     add_if_value("saved_status", entry.get("saved_status"))
@@ -1221,6 +1243,15 @@ async def save_user_file_status(
         raise HTTPException(status_code=401, detail="Authentication required.")
     target_log_id = int(saved_log_id.strip()) if saved_log_id.strip() else None
     existing_saved_entry: dict[str, object] | None = None
+
+    if target_log_id is not None:
+        existing_saved_entry = get_user_saved_file_entry(target_log_id)
+        if not existing_saved_entry:
+            raise HTTPException(status_code=404, detail="Saved entry not found.")
+        saved_user = str(existing_saved_entry.get("saved_user") or "").strip().lower()
+        if not bool(user.get("is_superadmin")) and saved_user != username.strip().lower():
+            raise HTTPException(status_code=403, detail="Not allowed to update this saved entry.")
+
     source_filename = ""
     source_content_type = "application/octet-stream"
     raw = b""
@@ -1233,31 +1264,23 @@ async def save_user_file_status(
         if not raw:
             raise HTTPException(status_code=400, detail="Uploaded file is empty.")
     elif target_log_id is not None:
-        existing_for_blob = get_user_saved_file_entry(target_log_id)
-        if not existing_for_blob:
-            raise HTTPException(status_code=404, detail="Saved entry not found.")
-        existing_saved_entry = existing_for_blob
-        saved_user = str(existing_for_blob.get("saved_user") or "").strip().lower()
-        if not bool(user.get("is_superadmin")) and saved_user != username.strip().lower():
-            raise HTTPException(status_code=403, detail="Not allowed to update this saved entry.")
-        existing_blob = existing_for_blob.get("source_file_blob")
-        existing_name = str(existing_for_blob.get("source_filename") or "").strip()
+        existing_blob = existing_saved_entry.get("source_file_blob") if existing_saved_entry else None
+        existing_name = str((existing_saved_entry or {}).get("source_filename") or "").strip()
         if not isinstance(existing_blob, (bytes, bytearray)) or len(existing_blob) == 0 or not existing_name:
             raise HTTPException(status_code=400, detail="Saved entry has no file. Upload a file first.")
         source_filename = existing_name
-        source_content_type = str(existing_for_blob.get("source_content_type") or "application/octet-stream")
+        source_content_type = str(
+            (existing_saved_entry or {}).get("source_content_type") or "application/octet-stream"
+        )
         raw = bytes(existing_blob)
         _require_supported_file(source_filename)
     else:
         raise HTTPException(status_code=400, detail="Select at least one CSV/Excel file.")
 
-    user_owner_org = str(user.get("owner_org") or "").strip()
-    if user_owner_org:
-        owner_org_for_save = user_owner_org
-    elif existing_saved_entry:
+    if existing_saved_entry:
         owner_org_for_save = str(existing_saved_entry.get("owner_org") or "").strip()
     else:
-        owner_org_for_save = ""
+        owner_org_for_save = str(user.get("owner_org") or "").strip()
 
     validation_error = ""
     report_payload: dict[str, object] = {}
@@ -1350,6 +1373,8 @@ async def create_package_upload(
         raise HTTPException(status_code=400, detail="dataset_slug and owner_org are required.")
     if not form_data.title_el or not form_data.notes_el:
         raise HTTPException(status_code=400, detail="title_el and notes_el are required.")
+    if not form_data.service_unit.strip():
+        raise HTTPException(status_code=400, detail="service_unit is required.")
 
     _require_supported_file(file.filename or "")
     raw = await file.read()
@@ -1371,12 +1396,11 @@ async def create_package_upload(
         extra_fields["applicable_legislation"] = [form_data.applicable_legislation]
     if form_data.dataset_type:
         extra_fields["dataset_type"] = form_data.dataset_type
-    if form_data.service_unit:
-        extra_fields["publisher"] = [
-            {
-                "name": form_data.service_unit,
-            }
-        ]
+    extra_fields["publisher"] = [
+        {
+            "name": form_data.service_unit.strip(),
+        }
+    ]
 
     try:
         client = build_ckan_client()

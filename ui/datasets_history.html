@@ -208,8 +208,7 @@
 {% block content %}
 <div class="wrap">
   <div class="card">
-    <h2>Σύνολα που στάλθηκαν στο Data.gov</h2>
-    <p class="muted">Εμφάνιση καταγραφών από τοπική βάση (`workflow_logs`) για επιτυχημένες δημιουργίες συνόλων.</p>
+    <h2>Σύνολα Δεδομένων</h2>
     {% if error %}
     <div class="error-box">{{ error }}</div>
     {% endif %}
@@ -294,7 +293,7 @@
                 {% if is_superadmin and ds.saved_edit_url %}
                 <a class="icon-action-btn" href="{{ ds.saved_edit_url }}" title="Επεξεργασία αποθηκευμένου" aria-label="Επεξεργασία αποθηκευμένου">✎</a>
                 {% endif %}
-                {% if ds.saved_edit_url %}
+                {% if is_superadmin and ds.saved_edit_url %}
                 <form action="/datasets-history/saved/{{ ds.id }}/delete" method="post" onsubmit="return confirm('Να διαγραφεί το αποθηκευμένο αρχείο;');" style="display:inline;">
                   <button type="submit" class="icon-action-btn icon-danger" title="Διαγραφή αποθηκευμένου" aria-label="Διαγραφή αποθηκευμένου">🗑</button>
                 </form>
